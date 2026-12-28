@@ -1,10 +1,12 @@
 # المعاجم · mojam
 
-A fast, offline-capable web app for searching classical Arabic dictionaries in
-one place. Type a root or a word and get matching entries from four lexicons
-side by side.
+A fast, offline-capable web app for searching three classical Arabic dictionaries
+— Lisan al-Arab, Maqayis al-Lugha, and al-Mufradat — plus the Bushro Arabic–Uzbek
+dictionary (four sources total). Type a root or a word to compare matching entries.
 
 **Live:** <https://abuyahyo.github.io/mojam/>
+
+![Mojam search results for an Arabic word](docs/images/dictionary-search.png)
 
 ## Dictionaries
 
@@ -25,8 +27,9 @@ side by side.
 - **Readable typesetting** — Qur'ānic āyāt are coloured green, poetry (أبيات)
   is centred and italic, editor footnotes are collected at the foot of the
   entry, and the terse Bushro/Uzbek abbreviations are expanded in full.
-- **Installable PWA** — works fully offline; Lisan is pre-fetched in the
-  background after first load.
+- **Installable PWA** — cached app files and dictionary data work offline after
+  they have been downloaded. Lisan is about 47 MB; its chunks load on demand and
+  are pre-fetched in the background after first use unless Data Saver is enabled.
 
 ## How it works
 
@@ -62,6 +65,16 @@ Any static file server works (a service worker needs `http://`, not `file://`):
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
+
+## Tests and CI
+
+Run the dependency-free data and application checks with:
+
+```sh
+node --test tests/data-integrity.test.mjs
+```
+
+GitHub Actions runs the same checks for pull requests and pushes to `main`.
 
 ## Regenerating the data
 
