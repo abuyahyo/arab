@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { join, resolve, sep } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
 import test from 'node:test';
@@ -20,36 +20,21 @@ test('the inline application script parses', async () => {
   }
 });
 
-test('PWA metadata names the four-source dictionary collection', async () => {
+test('PWA metadata names the Uzbek Bushro dictionary', async () => {
   const manifest = JSON.parse(await readFile(join(repoRoot, 'manifest.webmanifest'), 'utf8'));
-  assert.match(manifest.name, /الأربعة/);
-  assert.match(manifest.description, /أوزبكي/);
+  assert.match(manifest.name, /Bushro/);
+  assert.match(manifest.description, /o‘zbekcha/i);
+  assert.equal(manifest.lang, 'uz');
+  assert.equal(manifest.dir, 'ltr');
 });
 
-test('three classical dictionaries and Bushro datasets are valid JSON arrays', async () => {
-  for (const file of ['maqayis.json', 'mufradat.json', 'bushro.json', 'bushro_uz.json']) {
+test('Bushro datasets are valid non-empty JSON arrays', async () => {
+  for (const file of ['bushro.json', 'bushro_uz.json']) {
     const rows = await readJson(file);
     assert.ok(Array.isArray(rows) && rows.length > 0, `${file} must be a non-empty array`);
-    assert.ok(rows.every((row) => row && typeof row.root === 'string' && typeof row.text === 'string'), `${file} rows must contain root and text`);
+    assert.ok(
+      rows.every((row) => row && typeof row.root === 'string' && typeof row.text === 'string'),
+      `${file} rows must contain root and text`
+    );
   }
-});
-
-test('Lisan chunk manifest and every chunk agree on ordered entry counts', async () => {
-  const lisanDir = join(dataDir, 'lisan');
-  const manifest = JSON.parse(await readFile(join(lisanDir, 'chunks.json'), 'utf8'));
-  assert.ok(Array.isArray(manifest) && manifest.length > 0, 'chunks.json must contain chunks');
-
-  let totalEntries = 0;
-  for (const [position, chunk] of manifest.entries()) {
-    assert.equal(chunk.idx, position, `chunk index ${position} must be sequential`);
-    assert.equal(typeof chunk.file, 'string');
-    const file = resolve(lisanDir, chunk.file);
-    assert.ok(file.startsWith(`${resolve(lisanDir)}${sep}`), 'chunk path must stay inside data/lisan');
-    const rows = JSON.parse(await readFile(file, 'utf8'));
-    assert.ok(Array.isArray(rows), `${chunk.file} must contain an array`);
-    assert.equal(rows.length, chunk.count, `${chunk.file} count differs from chunks.json`);
-    assert.ok(rows.every((row) => row && typeof row.root === 'string' && typeof row.text === 'string'), `${chunk.file} rows must contain root and text`);
-    totalEntries += rows.length;
-  }
-  assert.ok(totalEntries > 0, 'Lisan dataset must have entries');
 });
