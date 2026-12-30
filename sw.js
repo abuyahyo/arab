@@ -1,8 +1,8 @@
 /* Service worker for Arab (Arabcha–O‘zbekcha lug‘at) */
-const VERSION = "v20261230224000";
+const VERSION = "v20261230224300";
 const DATA_VERSION = "v10";
-const SHELL_CACHE = "mojam-shell-" + VERSION;
-const DATA_CACHE = "mojam-data-" + DATA_VERSION;
+const SHELL_CACHE = "arab-shell-" + VERSION;
+const DATA_CACHE = "arab-data-" + DATA_VERSION;
 
 const PRECACHE = [
   "./",

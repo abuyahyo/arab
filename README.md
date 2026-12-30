@@ -1,8 +1,8 @@
-# Arab · mojam
+# Arab
 
 Arabcha ↔ o‘zbekcha arabcha ↔ o‘zbekcha lug‘at bo‘yicha tezkor va to‘liq oflayn (PWA) qidiruv ilovasi.
 
-Live: https://abuyahyo.github.io/mojam/
+Live: https://abuyahyo.github.io/arab/
 
 ## Imkoniyatlari
 
