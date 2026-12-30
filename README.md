@@ -1,6 +1,6 @@
-# Bushro · mojam
+# Arab · mojam
 
-Arabcha ↔ o‘zbekcha Bushro lug‘ati bo‘yicha tezkor va to‘liq oflayn (PWA) qidiruv ilovasi.
+Arabcha ↔ o‘zbekcha arabcha ↔ o‘zbekcha lug‘at bo‘yicha tezkor va to‘liq oflayn (PWA) qidiruv ilovasi.
 
 Live: https://abuyahyo.github.io/mojam/
 

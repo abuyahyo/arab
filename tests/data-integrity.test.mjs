@@ -20,9 +20,9 @@ test('the inline application script parses', async () => {
   }
 });
 
-test('PWA metadata names the Uzbek Bushro dictionary', async () => {
+test('PWA metadata names the Uzbek Arab dictionary', async () => {
   const manifest = JSON.parse(await readFile(join(repoRoot, 'manifest.webmanifest'), 'utf8'));
-  assert.match(manifest.name, /Bushro/);
+  assert.match(manifest.name, /Arab/);
   assert.match(manifest.description, /o‘zbekcha/i);
   assert.equal(manifest.lang, 'uz');
   assert.equal(manifest.dir, 'ltr');

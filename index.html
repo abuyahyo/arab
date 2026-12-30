@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Bushro — Arabcha–O‘zbekcha lug‘at</title>
-<meta name="description" content="Bushro arabcha ↔ o‘zbekcha lug‘ati bo‘yicha tezkor va oflayn qidiruv ilovasi. Lotin va kirill alifbosida qidirish mumkin.">
+<title>Arab — Arabcha–O‘zbekcha lug‘at</title>
+<meta name="description" content="Arab — arabcha ↔ o‘zbekcha lug‘at bo‘yicha tezkor va oflayn qidiruv ilovasi. Lotin va kirill alifbosida qidirish mumkin.">
 <meta name="theme-color" content="#0e6b6b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png" sizes="48x48">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Bushro">
+<meta name="apple-mobile-web-app-title" content="Arab">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{
@@ -84,7 +84,7 @@
 <body>
 <div class="wrap">
   <header class="site">
-    <h1>Bushro lug‘ati</h1>
+    <h1>Arab lug‘ati</h1>
     <div class="sub">Arabcha ↔ o‘zbekcha tezkor va oflayn lug‘at (lotin va kirill alifbosida qidirish mumkin)</div>
     <div class="divider"></div>
   </header>
@@ -318,7 +318,7 @@ if ("serviceWorker" in navigator) {
   const show = (text, withBtn) => { msg.textContent = text; btn.hidden = !withBtn; bar.hidden = false; };
   const dismiss = () => { bar.hidden = true; localStorage.setItem("install_dismissed", "1"); };
   closeBtn.addEventListener("click", dismiss);
-  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; show("Tez kirish uchun «Bushro» ilovasini bosh ekranga o‘rnating.", true); });
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; show("Tez kirish uchun «Arab» ilovasini bosh ekranga o‘rnating.", true); });
   btn.addEventListener("click", () => { if (!deferred) return; deferred.prompt(); deferred.userChoice.finally(() => { deferred = null; dismiss(); }); });
   window.addEventListener("appinstalled", dismiss);
   if (/iphone|ipad|ipod/i.test(navigator.userAgent)) { setTimeout(() => { if (bar.hidden) show("Ilovani o‘rnatish uchun «Ulashish» ⬆︎ tugmasini bosib, «Bosh ekranga qo‘shish»ni tanlang.", false); }, 1500); }

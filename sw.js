@@ -1,5 +1,5 @@
-/* Service worker for Bushro (Arabcha–O‘zbekcha lug‘at) */
-const VERSION = "v20261230221200";
+/* Service worker for Arab (Arabcha–O‘zbekcha lug‘at) */
+const VERSION = "v20261230223400";
 const DATA_VERSION = "v9";
 const SHELL_CACHE = "mojam-shell-" + VERSION;
 const DATA_CACHE = "mojam-data-" + DATA_VERSION;
