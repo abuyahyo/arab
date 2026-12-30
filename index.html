@@ -105,3 +105,224 @@
   <button class="install-do" id="installBtn" hidden>O‘rnatish</button>
   <button class="install-x" id="installClose" aria-label="Yopish">✕</button>
 </div>
+<script>
+"use strict";
+const BUSHRO_AR_URL = "data/bushro.json";
+const BUSHRO_UZ_URL = "data/bushro_uz.json";
+const TASHKEEL = /[ً-ْٰـ]/g;
+const normalize = s => (s || "").toLowerCase().replace(TASHKEEL, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/\s+/g, " ").trim();
+const LATIN_RE = /[a-z]/i;
+const CYRILLIC_RE = /[а-яёўқғҳ]/i;
+const ARABIC_RE = /[ء-ي]/;
+const isUzbekQuery = q => (LATIN_RE.test(q) || CYRILLIC_RE.test(q)) && !ARABIC_RE.test(q);
+const CYR_LAT = {"а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"yo","ж":"j","з":"z","и":"i","й":"y","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"x","ц":"s","ч":"ch","ш":"sh","ъ":"'","ь":"","э":"e","ю":"yu","я":"ya","ў":"o'","қ":"q","ғ":"g'","ҳ":"h","А":"A","Б":"B","В":"V","Г":"G","Д":"D","Е":"E","Ё":"Yo","Ж":"J","З":"Z","И":"I","Й":"Y","К":"K","Л":"L","М":"M","Н":"N","О":"O","П":"P","Р":"R","С":"S","Т":"T","У":"U","Ф":"F","Х":"X","Ц":"S","Ч":"Ch","Ш":"Sh","Ъ":"'","Ь":"","Э":"E","Ю":"Yu","Я":"Ya","Ў":"O'","Қ":"Q","Ғ":"G'","Ҳ":"H"};
+const cyrToLat = s => s.replace(/[а-яёўқғҳА-ЯЁЎҚҒҲ]/g, c => CYR_LAT[c] || c);
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const $ = s => document.querySelector(s);
+const qEl = $("#q"), clearEl = $("#clear"), countEl = $("#count"), resEl = $("#results");
+let DATA = { bushro: [], bushro_uz: [] };
+let ROOTSET = new Set();
+let scale = parseFloat(localStorage.getItem("reader_scale") || "1") || 1;
+let dataReady = false;
+let pendingQuery = null;
+
+async function loadJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + " → " + r.status);
+  return r.json();
+}
+async function loadInitial() {
+  try {
+    const [bushro, bushroUz] = await Promise.all([loadJSON(BUSHRO_AR_URL), loadJSON(BUSHRO_UZ_URL)]);
+    DATA.bushro = Array.isArray(bushro) ? bushro : [];
+    DATA.bushro_uz = Array.isArray(bushroUz) ? bushroUz : [];
+    for (const src of ["bushro", "bushro_uz"]) {
+      DATA[src].forEach((e, i) => {
+        e._n = normalize(e.root); e._t = normalize(e.text); e._src = src; e._idx = i;
+        if (e._n && src === "bushro") ROOTSET.add(e._n);
+      });
+    }
+    countEl.textContent = "";
+  } catch (err) {
+    countEl.textContent = "";
+    resEl.innerHTML = '<div class="empty"><span class="sym">⚠</span><div class="msg">Ma’lumotlarni yuklab bo‘lmadi: ' + esc(err.message) + '</div></div>';
+    throw err;
+  }
+}
+function isLemmaPrefix(root, nq) {
+  const drop = nq.length - root.length;
+  return root.length >= 3 && drop >= 1 && drop <= 2 && nq.startsWith(root);
+}
+function searchBookTitle(src, nq) {
+  const exact = [], starts = [], incl = [], pref = [];
+  for (const e of DATA[src]) {
+    if (e._n === nq) exact.push(e);
+    else if (e._n.startsWith(nq)) starts.push(e);
+    else if (e._n.includes(nq)) incl.push(e);
+    else if (isLemmaPrefix(e._n, nq)) pref.push(e);
+  }
+  pref.sort((a, b) => b._n.length - a._n.length);
+  return exact.length ? exact : exact.concat(starts, incl, pref);
+}
+function searchBookBody(src, nq) {
+  const intext = [];
+  for (const e of DATA[src]) {
+    if (e._n.includes(nq)) continue;
+    if (e._t.includes(nq)) { intext.push(e); if (intext.length >= 40) break; }
+  }
+  return intext;
+}
+function linkifyXref(s, own) {
+  return s.replace(/\(([^()]{1,28})\)/g, (m, inner) => {
+    const t = inner.trim(), nt = normalize(t);
+    return (nt && nt !== own && ROOTSET.has(nt)) ? '(<a class="xref" data-q="' + esc(t) + '">' + esc(t) + '</a>)' : m;
+  });
+}
+const BUSHRO_FORM_TAIL = /\n+[ \t]*(?:IV|IX|X|VI{0,3}|I{1,3})(?:-\d{1,2})?[ \t]*$/;
+const BUSHRO_HOMOGRAPH_TAIL = /\n+[ \t]*\d{1,2}[ \t]*$/;
+const BUSHRO_XREF = /(^|\n\n)[-'\d \t]*=[ \t]*-?[ \t]*([؀-ۿ]+(?:[ \t]+[؀-ۿ]+)*)[ \t]*(?=\n\n|$)/g;
+function splitBushroHomographs(t) {
+  const re = /(^|[;\s(])([1-9])\.(?=\s*(?:\d\)|[^\d\s]))/g, cands = [];
+  let m;
+  while ((m = re.exec(t))) { const hs = m.index + m[1].length; cands.push({ num: +m[2], headStart: hs, dotEnd: hs + 2 }); }
+  const seq = []; let expected = 1;
+  for (const c of cands) if (c.num === expected) { seq.push(c); expected++; }
+  if (seq.length < 2) return t;
+  for (let k = seq.length - 1; k >= 0; k--) {
+    const c = seq[k], rest = t.slice(c.dotEnd).replace(/^[ \t]+/, "");
+    t = t.slice(0, c.headStart) + "\n\n" + t.slice(c.headStart, c.dotEnd) + (/^\d\)/.test(rest) ? "\n\n" : " ") + rest;
+  }
+  return t;
+}
+const markBushroSenses = t => splitBushroHomographs(t.replace(/[ \t]*\*[ \t]*/g, "\n\n◆ ")).replace(/(^|[;.])[ \t]*(\d{1,2}\))/g, (_m, sep, num) => (sep === "" ? "" : sep + "\n\n") + num);
+const styleBushroNum = s => s.replace(/^(\d{1,2}[).]|◆)/, '<span class="sense-num">$1</span>');
+const MORPH_LABELS = {"ko'p.":"ko‘plik","ko'p":"ko‘plik","ikk.":"ikkilik","ikk":"ikkilik","muan.":"muannas","muan":"muannas","qar.":"qarang","qar":"qarang",",":"yoki"};
+const MORPH_ROMAN = /^(?:I{1,3}|IV|VI{0,3}|IX|X)$/;
+const MORPH_HEAD = /^(?:\d{1,2}-\s*)?(?:(?:I{1,3}|IV|VI{0,3}|IX|X)-|ko'p\.?-|ikk\.?-|muan\.?-|qar\.?-|,-)/;
+const HARAKAT = "ًٌٍَُِّْ";
+function bushroSoundPlural(head, ending) {
+  if (!head) return null;
+  let h = head.trim().replace(new RegExp("[" + HARAKAT + "]+$"), "");
+  if (/ة$/.test(h)) h = h.replace(/ة$/, "");
+  else if (/ى$/.test(h)) h = h.replace(new RegExp("[" + HARAKAT + "]*ى$"), "ي");
+  else if (/اء$/.test(h)) h = h.replace(/ء$/, "و");
+  h = h.replace(new RegExp("[" + HARAKAT + "]+$"), "");
+  return /[؀-ۿ]/.test(h) ? h + ending : null;
+}
+function formatBushroMorph(seg, head) {
+  const tokens = seg.split("-").map(t => t.trim()).filter(Boolean);
+  if (!tokens.length) return null;
+  const groups = []; let cur = null, started = false, i = 0, sensePrefix = "";
+  if (/^\d{1,2}$/.test(tokens[0])) { sensePrefix = tokens[0] + ") "; i = 1; }
+  if (i < tokens.length && MORPH_ROMAN.test(tokens[i])) { cur = { label: "masdar", values: [] }; groups.push(cur); started = true; i++; }
+  for (; i < tokens.length; i++) {
+    const tok = tokens[i], lab = MORPH_LABELS[tok];
+    if (lab) { if (curl -s "https://api.github.com/users/abuyahyo/repos?per_page=100" | python3 -c "import sys,json; [print(f\"{r['name']} | {r.get('language')} | {r.get('description') or ''}\") for r in json.load(sys.stdin)]" || cur.label !== lab) { cur = { label: lab, values: [] }; groups.push(cur); } started = true; }
+    else if (/[؀-ۿ]/.test(tok) && cur) {
+      const v = (cur.label === "ko‘plik" && /^اتٌ?$/.test(tok)) ? (bushroSoundPlural(head, tok) || "ـ" + tok) : tok;
+      cur.values.push('<bdi dir="rtl">' + esc(v) + '</bdi>');
+    }
+  }
+  if (!started) return null;
+  const parts = groups.filter(g => g.values.length).map(g => '<span class="morph-l">' + g.label + ':</span> ' + g.values.join(", "));
+  return parts.length ? sensePrefix + parts.join(" · ") : null;
+}
+const BUSHRO_ABBR = {"k.ningdir":"kimningdir","n.ningdir":"nimaningdir","n.bilandir":"nima bilandir","k.bilandir":"kim bilandir","k.uchundir":"kim uchundir","n.uchundir":"nima uchundir","n.dandir":"nimadandir","k.dandir":"kimdandir","n.gadir":"nimagadir","k.gadir":"kimgadir","n.nidir":"nimanidir","k.nidir":"kimnidir","n.dadir":"nimadadir","k.dadir":"kimdadir","n.dir":"nimadir","k.dir":"kimdir","n.ning":"nimaning","k.ning":"kimning","n.dan":"nimadan","k.dan":"kimdan","n.ga":"nimaga","k.ga":"kimga","n.ni":"nimani","k.ni":"kimni","n.da":"nimada","k.da":"kimda","shun.":"shuningdek","mas.":"masalan","majh.":"majhul","gram.":"grammatik","qisq.":"qisqartma","maqol.":"maqol","qo'sh.":"qo'shimcha","bot.":"botanika","zool.":"zoologiya","anat.":"anatomiya","mat.":"matematika","fiz.":"fizika","biol.":"biologiya","astr.":"astronomiya","tar.":"tarix","harb.":"harbiy","sport.":"sport","yur.":"yuridik","tex.":"texnika","din.":"diniy","fals.":"falsafa","fon.":"fonetika","muz.":"musiqa","arxit.":"arxitektura","min.":"mineralogiya","shaxm.":"shaxmat","med.":"tibbiyot","kimyo.":"kimyo","kart.":"karta o'yini","geol.":"geologiya","poligr.":"poligrafiya","buxg.":"buxgalteriya","mif.":"mifologiya","av.":"aviatsiya","iqt.":"iqtisodiyot","cherk.":"cherkov","folk.":"folklor","siyos.":"siyosiy","dip.":"diplomatiya","mol.":"moliya","bibl.":"bibliya","esk.":"eskirgan","matal.":"matal","adab.":"adabiyot","mus.":"musiqa","savdo.":"savdo","ravish.":"ravish","jam.":"jamlik"};
+const BUSHRO_ABBR_RE = new RegExp("\\b(?:" + Object.keys(BUSHRO_ABBR).map(a => a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g");
+function expandBushroAbbr(t) {
+  return t.replace(/\btush\.\s*k\./g, "tushum kelishigi").replace(/\bva\s+b\.(?!\w)/g, "va boshqalar").replace(BUSHRO_ABBR_RE, m => BUSHRO_ABBR[m] || m).replace(/(^|[^a-z'.؀-ۿ])([kn])\.(?![a-z'])/g, (_m, p, c) => p + (c === "k" ? "kim" : "nima"));
+}
+const FN_REF_ONLY = /^\s*[«‹]\s*[0-9٠-٩]+\s*[»›]\s*$/;
+const STRAY_PUNCT_ONLY = /^\s*[.,،؛:؟!]+\s*$/;
+function cardBody(text, own, head) {
+  text = markBushroSenses((text || "").replace(BUSHRO_HOMOGRAPH_TAIL, "").replace(BUSHRO_FORM_TAIL, "").replace(BUSHRO_XREF, (_m, pre, ref) => pre + "qarang: " + ref.trim()));
+  const paras = [];
+  for (const p of text.split(/\n+/)) {
+    if (!p.trim()) continue;
+    if (FN_REF_ONLY.test(p) && paras.length) paras[paras.length - 1] += " " + p.trim();
+    else if (STRAY_PUNCT_ONLY.test(p) && paras.length) paras[paras.length - 1] = paras[paras.length - 1].replace(/\s+$/, "") + p.trim();
+    else paras.push(p);
+  }
+  let mainHtml = "", morphHtml = "";
+  for (const p of paras) {
+    if (MORPH_HEAD.test(p)) { morphHtml += '<p class="para morph">' + (formatBushroMorph(p, head) || esc(p)) + '</p>'; continue; }
+    mainHtml += '<p class="para">' + styleBushroNum(linkifyXref(esc(expandBushroAbbr(p)), own || "")) + '</p>';
+  }
+  return mainHtml + morphHtml;
+}
+function cardHTML(e, extraClass) {
+  return '<article class="card' + (extraClass ? " " + extraClass : "") + '" data-idx="' + e._idx + '"><div class="card-head"><h2 class="root">' + esc(e.root) + '</h2></div><div class="body">' + cardBody(e.text, e._n, e.root) + '</div></article>';
+}
+function showLoading() {
+  countEl.textContent = "";
+  resEl.innerHTML = '<div class="loading-screen"><div class="spin"></div><div>Lug‘at yuklanmoqda…</div></div>';
+}
+function doSearch(q) {
+  clearEl.classList.toggle("show", q.length > 0);
+  const nq = normalize(q);
+  if (!dataReady) { pendingQuery = q; if (nq.length >= 2) showLoading(); else { resEl.innerHTML = ""; countEl.textContent = ""; } return; }
+  if (!nq) { resEl.innerHTML = ""; countEl.textContent = ""; return; }
+  if (nq.length < 2) { resEl.innerHTML = '<div class="empty"><span class="sym">…</span><div class="msg">Kamida 2 ta harf kiriting</div></div>'; countEl.textContent = ""; return; }
+  if (isUzbekQuery(nq)) {
+    const uzNq = CYRILLIC_RE.test(nq) ? normalize(cyrToLat(nq)) : nq;
+    let res = searchBookTitle("bushro_uz", uzNq).slice(0, 60), expanded = false;
+    if (!res.length) { expanded = true; res = searchBookBody("bushro_uz", uzNq); }
+    if (!res.length) { resEl.innerHTML = '<div class="empty"><span class="sym">∅</span><div class="msg">«' + esc(q) + '» bo‘yicha natija topilmadi</div></div>'; countEl.textContent = ""; return; }
+    countEl.textContent = res.length + " ta natija (o‘zbekcha → arabcha)" + (expanded ? " (izohlar ichidan)" : "");
+    resEl.innerHTML = '<div class="group-head">O‘zbekcha → arabcha <span class="count-pill">' + res.length + '</span></div>' + res.map(e => cardHTML(e, "uz-card")).join("");
+    return;
+  }
+  const nqCore = (nq.startsWith("ال") && nq.length >= 4) ? nq.slice(2) : nq;
+  const titleQs = nq === nqCore ? [nq] : [nq, nqCore];
+  const seen = new Set(); let res = [];
+  for (const tq of titleQs) for (const x of searchBookTitle("bushro", tq)) if (!seen.has(x._idx)) { seen.add(x._idx); res.push(x); }
+  res = res.slice(0, 40);
+  let expanded = false;
+  if (!res.length) { expanded = true; res = searchBookBody("bushro", nq); }
+  if (!res.length) { resEl.innerHTML = '<div class="empty"><span class="sym">∅</span><div class="msg">«' + esc(q) + '» bo‘yicha natija topilmadi</div></div>'; countEl.textContent = ""; return; }
+  countEl.textContent = res.length + " ta natija (arabcha → o‘zbekcha)" + (expanded ? " (izohlar ichidan)" : "");
+  resEl.innerHTML = '<div class="group-head">Arabcha → o‘zbekcha <span class="count-pill">' + res.length + '</span></div>' + res.map(e => cardHTML(e, "aruz-card")).join("");
+}
+const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+const setHash = q => history.replaceState(null, "", q ? "#q=" + encodeURIComponent(q) : "#");
+qEl.addEventListener("input", debounce(() => { const q = qEl.value; setHash(q.trim()); doSearch(q); }, 200));
+qEl.addEventListener("keydown", e => { if (e.key === "Escape") { qEl.value = ""; setHash(""); doSearch(""); qEl.focus(); } });
+clearEl.addEventListener("click", () => { qEl.value = ""; setHash(""); doSearch(""); qEl.focus(); });
+resEl.addEventListener("click", e => {
+  const xr = e.target.closest("a.xref");
+  if (xr) { e.preventDefault(); qEl.value = xr.dataset.q; setHash(xr.dataset.q); doSearch(xr.dataset.q); window.scrollTo({ top: 0, behavior: "smooth" }); }
+});
+const toTop = $("#toTop");
+toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+addEventListener("scroll", () => { toTop.classList.toggle("show", scrollY > 600); });
+const applyScale = () => document.documentElement.style.setProperty("--reader-scale", scale);
+$("#incBtn").addEventListener("click", () => { scale = Math.min(scale + 0.1, 1.8); localStorage.setItem("reader_scale", scale.toFixed(2)); applyScale(); });
+$("#decBtn").addEventListener("click", () => { scale = Math.max(scale - 0.1, 0.8); localStorage.setItem("reader_scale", scale.toFixed(2)); applyScale(); });
+applyScale();
+const bootMatch = location.hash.match(/q=([^&]*)/);
+if (bootMatch) { qEl.value = decodeURIComponent(bootMatch[1]); doSearch(qEl.value); }
+loadInitial().then(() => { dataReady = true; if (pendingQuery !== null) { const pq = pendingQuery; pendingQuery = null; doSearch(pq); } }).catch(() => {});
+if ("serviceWorker" in navigator) {
+  addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    if (!navigator.serviceWorker.controller) return;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloading) return; reloading = true; location.reload(); });
+  });
+}
+(function () {
+  const bar = document.getElementById("installBar"), msg = document.getElementById("installMsg"), btn = document.getElementById("installBtn"), closeBtn = document.getElementById("installClose");
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (standalone || localStorage.getItem("install_dismissed") === "1") return;
+  let deferred = null;
+  const show = (text, withBtn) => { msg.textContent = text; btn.hidden = !withBtn; bar.hidden = false; };
+  const dismiss = () => { bar.hidden = true; localStorage.setItem("install_dismissed", "1"); };
+  closeBtn.addEventListener("click", dismiss);
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; show("Tez kirish uchun «Bushro» ilovasini bosh ekranga o‘rnating.", true); });
+  btn.addEventListener("click", () => { if (!deferred) return; deferred.prompt(); deferred.userChoice.finally(() => { deferred = null; dismiss(); }); });
+  window.addEventListener("appinstalled", dismiss);
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) { setTimeout(() => { if (bar.hidden) show("Ilovani o‘rnatish uchun «Ulashish» ⬆︎ tugmasini bosib, «Bosh ekranga qo‘shish»ni tanlang.", false); }, 1500); }
+})();
+</script>
+</body>
+</html>
