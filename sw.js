@@ -1,6 +1,6 @@
 /* Service worker for Arab (Arabcha–O‘zbekcha lug‘at) */
-const VERSION = "v1ac720581a72";
-const DATA_VERSION = "vccf25c058843";
+const VERSION = "v5d03ca977e48";
+const DATA_VERSION = "vcd86492980d1";
 const SHELL_CACHE = "arab-shell-" + VERSION;
 const DATA_CACHE = "arab-data-" + DATA_VERSION;
 
