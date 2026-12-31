@@ -6,6 +6,7 @@
 <title>Arab — Arabcha–O‘zbekcha lug‘at</title>
 <meta name="description" content="Arab — arabcha ↔ o‘zbekcha lug‘at bo‘yicha tezkor va oflayn qidiruv ilovasi. Lotin va kirill alifbosida qidirish mumkin.">
 <meta name="theme-color" content="#1B4E40">
+<script>try{if(localStorage.getItem("theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png" sizes="48x48">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -21,6 +22,16 @@
     --accent:#1B4E40;--accent-bright:#246654;--gold:#B38A4C;--line:#D5D0C5;
     --reader-scale:1;
   }
+  :root[data-theme="dark"]{
+    --paper:#0D1613;--paper-deep:#14221D;--ink:#EFEBE1;--ink-soft:#91A39C;
+    --accent:#5BB598;--accent-bright:#74CBAF;--gold:#C9A063;--line:#22352E;
+  }
+  :root[data-theme="dark"] body{background-image:radial-gradient(circle at 18% 12%,rgba(255,255,255,.03),transparent 42%),radial-gradient(circle at 85% 88%,rgba(91,181,152,.07),transparent 45%)}
+  :root[data-theme="dark"] .card,:root[data-theme="dark"] .searchbar input{background:#14221D;box-shadow:0 2px 12px rgba(0,0,0,.28)}
+  :root[data-theme="dark"] .searchbar input::placeholder{color:#5D736C}
+  :root[data-theme="dark"] .cross-link{background:#0D1613}
+  :root[data-theme="dark"] .copy-toast{background:#5BB598;color:#0D1613}
+  :root[data-theme="dark"] .body mark,:root[data-theme="dark"] .card-head mark{background:#6B5B1E;color:#fff}
   html{font-size:clamp(15px,2.6vw,18px);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;background-color:var(--paper)}
   body{
     font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;
@@ -101,6 +112,7 @@
   <div class="toolbar">
     <button class="tool icon" id="incBtn" title="Shriftni kattalashtirish">A+</button>
     <button class="tool icon" id="decBtn" title="Shriftni kichiklashtirish">A−</button>
+    <button class="tool icon" id="themeBtn" aria-label="Mavzuni almashtirish" title="Mavzuni almashtirish">☾</button>
   </div>
   <div class="searchbar">
     <input id="q" type="text" placeholder="So‘z yoki o‘zak kiriting…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
@@ -339,7 +351,21 @@ const toTop = $("#toTop");
 toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 addEventListener("scroll", () => { toTop.classList.toggle("show", scrollY > 600); });
 const applyScale = () => document.documentElement.style.setProperty("--reader-scale", scale);
-$("#incBtn").addEventListener("click", () => { scale = Math.min(scale + 0.1, 1.8); localStorage.setItem("reader_scale", scale.toFixed(2)); applyScale(); });
+$("#incBtn").addEventListener("click", () => { scale = Math.min(scale + 0.1, 1.8); localStorage.setItem("reader_scale", scale.toFixed(2)); applyScale();
+const themeBtn = $("#themeBtn"), themeMeta = document.querySelector('meta[name="theme-color"]');
+const syncThemeBtn = () => {
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  if (themeBtn) themeBtn.textContent = dark ? "☀" : "☾";
+  if (themeMeta) themeMeta.setAttribute("content", dark ? "#0D1613" : "#1B4E40");
+};
+syncThemeBtn();
+if (themeBtn) themeBtn.addEventListener("click", () => {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  if (next === "dark") document.documentElement.setAttribute("data-theme", "dark");
+  else document.documentElement.removeAttribute("data-theme");
+  try { localStorage.setItem("theme", next); } catch (e) {}
+  syncThemeBtn();
+}); });
 $("#decBtn").addEventListener("click", () => { scale = Math.max(scale - 0.1, 0.8); localStorage.setItem("reader_scale", scale.toFixed(2)); applyScale(); });
 applyScale();
 const bootMatch = location.hash.match(/q=([^&]*)/);
