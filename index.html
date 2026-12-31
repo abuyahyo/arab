@@ -417,7 +417,7 @@ function cardBody(text, own, head, isUz) {
     const hFem = hClean.replace(/[\u064B-\u0650]+$/g, "").replace(/ى([\u0651]?)$/, "ي$1") + "ة";
     text = text
       .replace(/~\s*ـة/g, hFem)
-      .replace(/~\s+([\u0600-\u06FF\u064B-\u065F\u0670]+)\s+الـ?(?=[\s.,;]|$)/g, "$1 ال" + hClean)
+      .replace(/~\s+([\u0600-\u06FF\u064B-\u065F\u0670]+(?:\s+[\u0600-\u06FF\u064B-\u065F\u0670]+){0,3})\s+الـ?(?=[\s.,;]|$)/g, "$1 ال" + hClean)
       .replace(/الـ?\s*~/g, "ال" + hClean)
       .replace(/((?:[\u0600-\u06FF\u064B-\u065F\u0670]+[\s\u0640]+)+)~(\s*[\u0600-\u06FF]?)/g, (m, pre, after) => {
         if (after && /[\u0600-\u06FF]/.test(after)) return m;
