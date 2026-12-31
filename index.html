@@ -53,9 +53,9 @@
   .tool:active{transform:scale(.95)}
   .tool.icon{padding:8px 14px;min-width:48px;justify-content:center;font-weight:700}
   .searchbar{position:relative;margin-bottom:10px}
-  .searchbar input{width:100%;font-family:inherit;font-size:clamp(19px,5vw,26px);font-weight:600;color:var(--ink);background:#FCFBF7;border:1.5px solid var(--line);border-radius:16px;padding:14px 54px 14px 20px;outline:none;text-align:left;box-shadow:0 2px 10px rgba(27,78,64,.06)}
+  .searchbar input{width:100%;font-family:inherit;font-size:clamp(17px,4.4vw,20px);font-weight:500;color:var(--ink);background:#FCFBF7;border:1.5px solid var(--line);border-radius:14px;padding:12px 48px 12px 16px;outline:none;text-align:left;box-shadow:0 2px 10px rgba(27,78,64,.06)}
   .searchbar input:focus{border-color:var(--accent-bright)}
-  .searchbar input::placeholder{color:#bda983;font-weight:400}
+  .searchbar input::placeholder{color:var(--ink-soft);opacity:.72;font-weight:400}
   .searchbar .clear{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:none;border-radius:50%;background:var(--paper-deep);color:var(--ink-soft);font-size:18px;cursor:pointer;display:none;align-items:center;justify-content:center}
   .searchbar .clear.show{display:flex}
   .totop{position:fixed;bottom:16px;right:16px;z-index:45;width:46px;height:46px;border-radius:50%;background:var(--accent);color:#f7efdd;border:none;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 3px 12px rgba(43,33,24,.30);display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;pointer-events:none;transform:translateZ(0);will-change:transform;transition:opacity .2s ease,visibility .2s ease}
@@ -114,16 +114,34 @@
   .theme-toggle-sm:active,.size-btn:active{transform:scale(.95)}
   .size-btns{display:flex;gap:6px}
   :root[data-theme="dark"] .settings-panel{background:#14221D;border-color:#22352E;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+
+  header.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px 12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit;min-width:0}
+  .brand-icon{width:38px;height:38px;border-radius:10px;flex:none;display:block}
+  .brand-text h1{font-size:clamp(17px,4.6vw,21px);font-weight:700;color:var(--ink);line-height:1.2;margin:0;letter-spacing:-.01em}
+  .brand-text .sub{font-size:12.5px;color:var(--ink-soft);line-height:1.3;margin-top:1px}
+  header.topbar .toolbar.izoh-bar{margin:0;gap:8px;flex:none}
+  .home-hint{text-align:center;padding:42px 12px 24px;color:var(--ink-soft)}
+  .home-hint[hidden]{display:none}
+  .hint-stats{font-size:13px;letter-spacing:.01em;margin:0 0 14px;opacity:.85}
+  .hint-chips{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+  .hint-chip{background:var(--paper-deep);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s}
+  .hint-chip.ar-chip{font-family:-apple-system,"SF Arabic","Geeza Pro",system-ui,serif;font-size:16px;padding:4px 14px}
+  .hint-chip:active{border-color:var(--accent);transform:scale(.96)}
+  :root[data-theme="dark"] .hint-chip{background:#14221D}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="site">
-    <h1>Arab lug‘ati</h1>
-    <div class="sub">Arabcha ↔ o‘zbekcha tezkor va oflayn lug‘at (lotin va kirill alifbosida qidirish mumkin)</div>
-    <div class="divider"></div>
-  </header>
-  <div class="toolbar izoh-bar">
+  <header class="topbar">
+    <a class="brand" href="#" id="brandLink" aria-label="Bosh sahifa">
+      <img src="icon.svg" alt="" width="38" height="38" class="brand-icon">
+      <div class="brand-text">
+        <h1>Arab lug‘ati</h1>
+        <div class="sub">Arabcha ↔ o‘zbekcha</div>
+      </div>
+    </a>
+    <div class="toolbar izoh-bar">
     <button class="icon-btn" id="randomBtn" type="button" aria-label="Tasodifiy so‘z" title="Tasodifiy so‘z">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/>
@@ -156,11 +174,21 @@
       </div>
     </div>
   </div>
+  </header>
   <div class="searchbar">
     <input id="q" type="text" placeholder="So‘z yoki o‘zak kiriting…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     <button class="clear" id="clear" aria-label="Tozalash">✕</button>
   </div>
   <div class="count" id="count"></div>
+  <div class="home-hint" id="homeHint">
+    <p class="hint-stats">37 646 arabcha · 18 736 o‘zbekcha</p>
+    <div class="hint-chips">
+      <button type="button" class="hint-chip" data-q="kitob">kitob</button>
+      <button type="button" class="hint-chip" data-q="ilm">ilm</button>
+      <button type="button" class="hint-chip" data-q="adab">adab</button>
+      <button type="button" class="hint-chip ar-chip" data-q="قلم" dir="rtl" lang="ar">قلم</button>
+    </div>
+  </div>
   <div id="results"></div>
 </div>
 <button class="totop" id="toTop" aria-label="Yuqoriga">↑</button>
@@ -354,6 +382,8 @@ function showLoading() {
 function doSearch(q) {
   clearEl.classList.toggle("show", q.length > 0);
   const nq = normalize(q);
+  const hh = document.getElementById("homeHint");
+  if (hh) hh.hidden = nq.length > 0;
   if (!dataReady) { pendingQuery = q; if (nq.length >= 2) showLoading(); else { resEl.innerHTML = ""; countEl.textContent = ""; } return; }
   if (!nq) { resEl.innerHTML = ""; countEl.textContent = ""; return; }
   if (nq.length < 2) { resEl.innerHTML = '<div class="empty"><span class="sym">…</span><div class="msg">Kamida 2 ta harf kiriting</div></div>'; countEl.textContent = ""; return; }
