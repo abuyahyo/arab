@@ -83,6 +83,9 @@
   .cross-link:active{background:var(--paper-deep);border-color:var(--accent)}
   .card.uz-card .para.ar-line{direction:rtl;text-align:right;font-family:-apple-system,"SF Arabic","Geeza Pro",system-ui,serif;font-size:1.3em;line-height:1.95;padding:3px 8px;margin:2px -8px;border-radius:8px;cursor:pointer;transition:background .15s}
   .card.uz-card .para.ar-line:active{background:var(--paper-deep)}
+  .card.uz-card .uz-pair{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .card.uz-card .uz-pair .uz-sub{margin:0;padding:0;border:0;flex:1 1 130px;min-width:0;line-height:1.5}
+  .card.uz-card .uz-pair .ar-line{margin:0 0 0 auto;padding:2px 6px;flex:0 1 auto;line-height:1.65}
   .card.uz-card .para.uz-sub{font-size:.86em;font-weight:600;color:var(--ink-soft);margin:14px 0 4px;padding-top:10px;border-top:1px solid var(--line);line-height:1.45}
   .copy-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);background:var(--accent);color:#F6F4EE;font-size:13px;font-weight:600;padding:8px 16px;border-radius:999px;box-shadow:0 6px 20px rgba(22,31,28,.22);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
   .copy-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -252,17 +255,27 @@ function cardBody(text, own, head, isUz) {
     else paras.push(p);
   }
   let mainHtml = "", morphHtml = "";
-  for (const p of paras) {
+  for (let i = 0; i < paras.length; i++) {
+    const p = paras[i];
     if (MORPH_HEAD.test(p)) { morphHtml += '<p class="para morph">' + (formatBushroMorph(p, head) || esc(p)) + '</p>'; continue; }
     if (isUz) {
       const hasAr = /[\u0600-\u06FF]/.test(p);
       const hasLat = /[a-zA-Z]/.test(p);
-      if (hasAr && hasLat === false) {
-        mainHtml += '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(p.trim()).replace(/"/g, "&quot;") + '">' + esc(p.trim()) + '</p>';
+      if (hasLat && hasAr === false) {
+        const next = paras[i + 1];
+        const nextIsAr = next && /[\u0600-\u06FF]/.test(next) && /[a-zA-Z]/.test(next) === false && MORPH_HEAD.test(next) === false;
+        if (nextIsAr) {
+          const arTxt = next.trim();
+          mainHtml += '<div class="uz-pair"><p class="para uz-sub">' + esc(expandBushroAbbr(p)) + '</p>'
+            + '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(arTxt).replace(/"/g, "&quot;") + '">' + esc(arTxt) + '</p></div>';
+          i++;
+          continue;
+        }
+        mainHtml += '<p class="para uz-sub">' + esc(expandBushroAbbr(p)) + '</p>';
         continue;
       }
-      if (hasLat && hasAr === false) {
-        mainHtml += '<p class="para uz-sub">' + esc(expandBushroAbbr(p)) + '</p>';
+      if (hasAr && hasLat === false) {
+        mainHtml += '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(p.trim()).replace(/"/g, "&quot;") + '">' + esc(p.trim()) + '</p>';
         continue;
       }
     }
