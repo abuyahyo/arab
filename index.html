@@ -427,7 +427,9 @@ const toTop = $("#toTop");
 toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 addEventListener("scroll", () => { toTop.classList.toggle("show", scrollY > 600); });
 const applyScale = () => document.documentElement.style.setProperty("--reader-scale", scale);
-$("#incBtn").addEventListener("click", () => { scale = Math.min(scale + 0.1, 1.8); localStorage.setItem("reader_scale", scale.toFixed(2)); applyScale();
+$("#incBtn").addEventListener("click", () => { scale = Math.min(scale + 0.1, 1.8); localStorage.setItem("reader_scale", scale.toFixed(2)); applyScale(); });
+$("#decBtn").addEventListener("click", () => { scale = Math.max(scale - 0.1, 0.8); localStorage.setItem("reader_scale", scale.toFixed(2)); applyScale(); });
+applyScale();
 const themeBtn = $("#themeBtn"), themeMeta = document.querySelector('meta[name="theme-color"]');
 const syncThemeBtn = () => {
   const dark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -470,9 +472,7 @@ if (themeBtn) themeBtn.addEventListener("click", () => {
   else document.documentElement.removeAttribute("data-theme");
   try { localStorage.setItem("theme", next); } catch (e) {}
   syncThemeBtn();
-}); });
-$("#decBtn").addEventListener("click", () => { scale = Math.max(scale - 0.1, 0.8); localStorage.setItem("reader_scale", scale.toFixed(2)); applyScale(); });
-applyScale();
+});
 const bootMatch = location.hash.match(/q=([^&]*)/);
 if (bootMatch) { qEl.value = decodeURIComponent(bootMatch[1]); doSearch(qEl.value); }
 loadInitial().then(() => { dataReady = true; if (pendingQuery !== null) { const pq = pendingQuery; pendingQuery = null; doSearch(pq); } }).catch(() => {});
