@@ -138,6 +138,9 @@
   .card.uz-card .para.uz-sub::first-letter{text-transform:lowercase}
   :root[data-theme="dark"] .card.uz-card .ar-chips .ar-line{background:rgba(91,181,152,.10);border:0}
   :root[data-theme="dark"] .card.uz-card .uz-pair .ar-pair-group .ar-line{background:none;border:0}
+
+  .ar-inline{unicode-bidi:isolate;font-size:1.1em;line-height:1.45;color:var(--ink)}
+  .card .ar-ex{margin:5px 0 0 12px;padding-left:10px;border-left:2px solid var(--line);font-size:.96em;line-height:1.65}
 </style>
 </head>
 <body>
@@ -360,6 +363,27 @@ function dedupeUzArLines(html) {
     return '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + winner + '">' + winner + '</p>';
   });
 }
+function formatArPara(raw, own) {
+  let clean = expandBushroAbbr(raw).replace(/;\s*shuningdek\.?\s*$/i, "").trim();
+  const wrapAr = html => html.replace(/([\u0600-\u06FF\u064B-\u065F\u0670]+(?:[\s\u0640]+[\u0600-\u06FF\u064B-\u065F\u0670]+)*)/g, '<bdi class="ar-inline" dir="rtl" lang="ar">$1</bdi>');
+  const parts = clean.split(/\s*;\s*/).map(x => x.trim()).filter(Boolean);
+  if (parts.length > 1) {
+    const mainParts = [];
+    const exParts = [];
+    for (let k = 0; k < parts.length; k++) {
+      let seg = parts[k].replace(/^shuningdek\s+/i, "").trim();
+      const startsAr = /^[\u0600-\u06FF\u064B-\u065F\u0670]/.test(seg) || /^\.\.\.[\u0600-\u06FF]/.test(seg);
+      if (k > 0 && startsAr) exParts.push(seg);
+      else mainParts.push(parts[k]);
+    }
+    if (exParts.length) {
+      const headHtml = '<p class="para">' + styleBushroNum(linkifyXref(wrapAr(esc(mainParts.join("; "))), own || "")) + '</p>';
+      const exHtml = exParts.map(ex => '<p class="para ar-ex">' + wrapAr(esc(ex)) + '</p>').join("");
+      return headHtml + exHtml;
+    }
+  }
+  return '<p class="para">' + styleBushroNum(linkifyXref(wrapAr(esc(clean)), own || "")) + '</p>';
+}
 function cardBody(text, own, head, isUz) {
   if (isUz === false && head && /[\u0600-\u06FF]/.test(head) && text && text.includes("~")) {
     const h = head.trim();
@@ -421,7 +445,7 @@ function cardBody(text, own, head, isUz) {
         continue;
       }
     }
-    mainHtml += '<p class="para">' + styleBushroNum(linkifyXref(esc(expandBushroAbbr(p)), own || "")) + '</p>';
+    mainHtml += isUz === false ? formatArPara(p, own) : '<p class="para">' + styleBushroNum(linkifyXref(esc(expandBushroAbbr(p)), own || "")) + '</p>';
   }
   return mainHtml + morphHtml;
 }
