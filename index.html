@@ -146,6 +146,9 @@
   .prep-hint{display:inline-flex;align-items:baseline;gap:5px;padding:1px 8px;margin:2px 0;border-radius:7px;background:rgba(27,78,64,.06);font-size:.9em;color:var(--ink-soft);vertical-align:baseline}
   .prep-hint .prep-ar{unicode-bidi:isolate;font-size:1.12em;color:var(--accent);font-weight:500}
   :root[data-theme="dark"] .prep-hint{background:rgba(91,181,152,.11)}
+
+  .idiom-tag{display:inline-block;font-size:.72em;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);background:rgba(179,138,76,.11);padding:2px 7px;border-radius:5px;margin-right:8px;vertical-align:middle}
+  :root[data-theme="dark"] .idiom-tag{color:#C9A063;background:rgba(201,160,99,.14)}
 </style>
 </head>
 <body>
@@ -379,7 +382,8 @@ function formatArPara(raw, own, head) {
     return (map[prep] || prep + " ") + noun;
   };
   const wrapPrep = html => hText ? html.replace(/\(([^()]{1,60}?)\s+<bdi class="ar-inline" dir="rtl" lang="ar">(من|إلى|الى|عن|على|في|فى|ب|ل|مع|عند|بين|حتّى|حتى)\s*<\/bdi>\s*\)(\s*;)?/g, (_m, uz, prep) => '<span class="prep-hint"><bdi class="prep-ar" dir="rtl" lang="ar">' + hText + ' ' + formatPrepAr(prep, uz) + '</bdi> — ' + uz.trim() + '</span>') : html;
-  let clean = expandBushroAbbr(raw).replace(/;\s*shuningdek\.?\s*$/i, "").replace(/;\s*$/, "").trim();
+  const isIdiom = /^[◆*]\s*/.test(raw.trim());
+  let clean = expandBushroAbbr(raw.trim().replace(/^[◆*]\s*/, "")).replace(/;\s*shuningdek\.?\s*$/i, "").replace(/;\s*$/, "").trim();
   const wrapAr = html => html.replace(/([\u0600-\u06FF\u064B-\u065F\u0670]+(?:[\s\u0640]+[\u0600-\u06FF\u064B-\u065F\u0670]+)*)/g, '<bdi class="ar-inline" dir="rtl" lang="ar">$1</bdi>');
   const parts = clean.split(/\s*;\s*/).map(x => x.trim()).filter(Boolean);
   if (parts.length > 1) {
@@ -393,12 +397,12 @@ function formatArPara(raw, own, head) {
       else mainParts.push(parts[k]);
     }
     if (exParts.length) {
-      const headHtml = '<p class="para">' + styleBushroNum(linkifyXref(wrapPrep(wrapAr(esc(mainParts.join("; ")))), own || "")) + '</p>';
+      const headHtml = '<p class="para">' + (isIdiom ? '<span class="idiom-tag">Ibora</span>' : '') + styleBushroNum(linkifyXref(wrapPrep(wrapAr(esc(mainParts.join("; ")))), own || "")) + '</p>';
       const exHtml = exParts.map(ex => '<p class="para ar-ex">' + wrapAr(esc(ex)) + '</p>').join("");
       return headHtml + exHtml;
     }
   }
-  return '<p class="para">' + styleBushroNum(linkifyXref(wrapPrep(wrapAr(esc(clean))), own || "")) + '</p>';
+  return '<p class="para">' + (isIdiom ? '<span class="idiom-tag">Ibora</span>' : '') + styleBushroNum(linkifyXref(wrapPrep(wrapAr(esc(clean))), own || "")) + '</p>';
 }
 function cardBody(text, own, head, isUz) {
   if (isUz === false && head && /[\u0600-\u06FF]/.test(head) && text && text.includes("~")) {
