@@ -380,7 +380,7 @@ function cardHTML(e, extraClass) {
   const izohLink = izohExact
     ? '<a class="cross-link" href="https://abuyahyo.github.io/izoh/#/word/' + encodeURIComponent(izohExact) + '" target="_blank" rel="noopener">Izohda ↗</a>'
     : "";
-  return '<article class="card' + (extraClass ? " " + extraClass : "") + '" data-idx="' + e._idx + '"><div class="card-head"><h2 class="root">' + esc(e.root) + '</h2>' + izohLink + '</div><div class="body">' + cardBody(e.text, e._n, e.root, extraClass === "uz-card") + '</div></article>';
+  return '<article class="card' + (extraClass ? " " + extraClass : "") + '" data-idx="' + e._idx + '"><div class="card-head"><h2 class="root">' + esc(extraClass === "uz-card" ? expandBushroAbbr(e.root) : e.root) + '</h2>' + izohLink + '</div><div class="body">' + cardBody(e.text, e._n, e.root, extraClass === "uz-card") + '</div></article>';
 }
 function showLoading() {
   countEl.textContent = "";
