@@ -100,6 +100,20 @@
   .card.uz-card .para.uz-sub{font-size:.86em;font-weight:600;color:var(--ink-soft);margin:12px 0 2px;padding:0;border:0;line-height:1.45}
   .copy-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);background:var(--accent);color:#F6F4EE;font-size:13px;font-weight:600;padding:8px 16px;border-radius:999px;box-shadow:0 6px 20px rgba(22,31,28,.22);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
   .copy-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .toolbar.izoh-bar{justify-content:flex-end;gap:8px;margin:12px 0 10px;position:relative}
+  .icon-btn{width:40px;height:40px;border-radius:10px;background:var(--paper-deep);border:1px solid var(--line);color:var(--ink-soft);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,color .15s,transform .12s}
+  .icon-btn:active{transform:scale(.94)}
+  .icon-btn:hover{color:var(--accent)}
+  .settings-wrap{position:relative}
+  .settings-panel{position:absolute;top:46px;right:0;min-width:215px;background:#FCFBF7;border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 10px 28px rgba(22,31,28,.16);z-index:40;display:flex;flex-direction:column;gap:10px}
+  .settings-panel[hidden]{display:none}
+  .settings-item{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .settings-label{font-size:14px;color:var(--ink);font-weight:500}
+  .theme-toggle-sm,.size-btn{background:var(--paper-deep);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:5px 11px;font-size:14px;font-weight:600;cursor:pointer;min-width:40px;text-align:center}
+  .theme-toggle-sm:active,.size-btn:active{transform:scale(.95)}
+  .size-btns{display:flex;gap:6px}
+  :root[data-theme="dark"] .settings-panel{background:#14221D;border-color:#22352E;box-shadow:0 10px 28px rgba(0,0,0,.45)}
 </style>
 </head>
 <body>
@@ -109,10 +123,38 @@
     <div class="sub">Arabcha ↔ o‘zbekcha tezkor va oflayn lug‘at (lotin va kirill alifbosida qidirish mumkin)</div>
     <div class="divider"></div>
   </header>
-  <div class="toolbar">
-    <button class="tool icon" id="incBtn" title="Shriftni kattalashtirish">A+</button>
-    <button class="tool icon" id="decBtn" title="Shriftni kichiklashtirish">A−</button>
-    <button class="tool icon" id="themeBtn" aria-label="Mavzuni almashtirish" title="Mavzuni almashtirish">☾</button>
+  <div class="toolbar izoh-bar">
+    <button class="icon-btn" id="randomBtn" type="button" aria-label="Tasodifiy so‘z" title="Tasodifiy so‘z">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/>
+        <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/>
+        <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/>
+        <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+        <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
+        <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
+      </svg>
+    </button>
+    <div class="settings-wrap">
+      <button class="icon-btn" id="settingsBtn" type="button" aria-label="Sozlamalar" title="Sozlamalar" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+      <div class="settings-panel" id="settingsPanel" hidden>
+        <div class="settings-item">
+          <span class="settings-label">Tungi rejim</span>
+          <button class="theme-toggle-sm" id="themeBtn" type="button" aria-label="Mavzuni almashtirish">☾</button>
+        </div>
+        <div class="settings-item">
+          <span class="settings-label">Matn hajmi</span>
+          <div class="size-btns">
+            <button class="size-btn" id="decBtn" type="button" aria-label="Kichraytirish">A−</button>
+            <button class="size-btn" id="incBtn" type="button" aria-label="Kattalashtirish">A+</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
   <div class="searchbar">
     <input id="q" type="text" placeholder="So‘z yoki o‘zak kiriting…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
@@ -363,6 +405,35 @@ const syncThemeBtn = () => {
   if (themeMeta) themeMeta.setAttribute("content", dark ? "#0D1613" : "#1B4E40");
 };
 syncThemeBtn();
+const settingsBtn = $("#settingsBtn"), settingsPanel = $("#settingsPanel"), randomBtn = $("#randomBtn");
+const closeSettings = () => { if (settingsPanel) settingsPanel.hidden = true; if (settingsBtn) settingsBtn.setAttribute("aria-expanded", "false"); };
+if (settingsBtn && settingsPanel) {
+  settingsBtn.addEventListener("click", ev => {
+    ev.stopPropagation();
+    const open = settingsPanel.hidden;
+    settingsPanel.hidden = open === false;
+    settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.addEventListener("click", ev => {
+    if (settingsPanel.hidden === false && settingsPanel.contains(ev.target) === false && settingsBtn.contains(ev.target) === false) closeSettings();
+  });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeSettings(); });
+}
+if (randomBtn) {
+  randomBtn.addEventListener("click", () => {
+    closeSettings();
+    const list = DATA.bushro_uz && DATA.bushro_uz.length ? DATA.bushro_uz : DATA.bushro;
+    if (list && list.length) {
+      const pick = list[Math.floor(Math.random() * list.length)];
+      if (pick && pick.root) {
+        qEl.value = pick.root;
+        setHash(pick.root);
+        doSearch(pick.root);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+  });
+}
 if (themeBtn) themeBtn.addEventListener("click", () => {
   const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
   if (next === "dark") document.documentElement.setAttribute("data-theme", "dark");
