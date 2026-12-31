@@ -350,9 +350,13 @@ function cardBody(text, own, head, isUz) {
         const next = paras[i + 1];
         const nextIsAr = next && /[\u0600-\u06FF]/.test(next) && /[a-zA-Z]/.test(next) === false && MORPH_HEAD.test(next) === false;
         if (nextIsAr) {
-          const arTxt = next.trim();
+          const parts = next.split(/[،,]+/).map(x => x.trim()).filter(Boolean);
+          const firstAr = parts.shift() || next.trim();
           mainHtml += '<div class="uz-pair"><p class="para uz-sub">' + esc(expandBushroAbbr(p)) + '</p>'
-            + '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(arTxt).replace(/"/g, "&quot;") + '">' + esc(arTxt) + '</p></div>';
+            + '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(firstAr).replace(/"/g, "&quot;") + '">' + esc(firstAr) + '</p></div>';
+          for (const extra of parts) {
+            mainHtml += '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(extra).replace(/"/g, "&quot;") + '">' + esc(extra) + '</p>';
+          }
           i++;
           continue;
         }
@@ -360,7 +364,10 @@ function cardBody(text, own, head, isUz) {
         continue;
       }
       if (hasAr && hasLat === false) {
-        mainHtml += '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(p.trim()).replace(/"/g, "&quot;") + '">' + esc(p.trim()) + '</p>';
+        const parts = p.split(/[،,]+/).map(x => x.trim()).filter(Boolean);
+        for (const part of parts) {
+          mainHtml += '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(part).replace(/"/g, "&quot;") + '">' + esc(part) + '</p>';
+        }
         continue;
       }
     }
