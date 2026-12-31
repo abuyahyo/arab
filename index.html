@@ -51,11 +51,11 @@
   .totop:active{transform:translateZ(0) scale(.92)}
   .totop.show{opacity:1;visibility:visible;pointer-events:auto}
   .count{text-align:center;color:var(--ink-soft);font-size:13px;min-height:18px;margin-bottom:10px}
-  .group-head{font-size:clamp(15px,3.8vw,18px);font-weight:700;margin:16px 0 8px;padding:8px 14px;border-radius:10px;background:var(--accent);color:#fff;display:flex;align-items:center;gap:10px}
-  .group-head .count-pill{background:rgba(255,255,255,.25);padding:2px 10px;border-radius:12px;font-size:13px;font-weight:400}
+  .group-head{font-size:13px;font-weight:600;margin:6px 4px 10px;padding:0;color:var(--ink-soft);display:flex;align-items:center;gap:8px;letter-spacing:.01em}
+  .group-head .count-pill{background:var(--paper-deep);color:var(--accent);padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line)}
   .card{background:rgba(251,245,230,.78);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,4vw,24px);margin-bottom:12px;box-shadow:0 2px 12px rgba(43,33,24,.05);animation:rise .35s ease both}
   @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-  .card-head{margin-bottom:10px;border-bottom:1px dashed var(--line);padding-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .card-head{margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   .card-head .root{font-weight:700;color:var(--accent);font-size:clamp(24px,6vw,34px);letter-spacing:-.01em}
   .body{font-size:calc(clamp(16px,4.2vw,19px)*var(--reader-scale));line-height:1.85;text-align:left;font-weight:400;color:var(--ink)}
   .body .para{margin:0 0 .65em}
@@ -79,7 +79,13 @@
   .install-bar .install-msg{flex:1;font-size:14.5px;color:var(--ink);line-height:1.55}
   .install-bar .install-do{flex:none;background:var(--accent);color:#f7efdd;border:none;border-radius:20px;padding:8px 18px;font-size:15px;cursor:pointer}
   .install-bar .install-x{flex:none;background:transparent;border:none;color:var(--ink-soft);font-size:18px;cursor:pointer;width:30px;height:30px;line-height:1}
-.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.cross-link{font-size:12px;color:var(--accent,#1e4d45);opacity:.8;text-decoration:none;white-space:nowrap}.cross-link:hover{opacity:1;text-decoration:underline}
+.cross-link{font-size:12.5px;font-weight:600;color:var(--accent);background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:4px 12px;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s}
+  .cross-link:active{background:var(--paper-deep);border-color:var(--accent)}
+  .card.uz-card .para.ar-line{direction:rtl;text-align:right;font-family:-apple-system,"SF Arabic","Geeza Pro",system-ui,serif;font-size:1.3em;line-height:1.95;padding:3px 8px;margin:2px -8px;border-radius:8px;cursor:pointer;transition:background .15s}
+  .card.uz-card .para.ar-line:active{background:var(--paper-deep)}
+  .card.uz-card .para.uz-sub{font-size:.86em;font-weight:600;color:var(--ink-soft);margin:14px 0 4px;padding-top:10px;border-top:1px solid var(--line);line-height:1.45}
+  .copy-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);background:var(--accent);color:#F6F4EE;font-size:13px;font-weight:600;padding:8px 16px;border-radius:999px;box-shadow:0 6px 20px rgba(22,31,28,.22);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
+  .copy-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
@@ -101,6 +107,7 @@
   <div id="results"></div>
 </div>
 <button class="totop" id="toTop" aria-label="Yuqoriga">↑</button>
+<div class="copy-toast" id="copyToast" role="status" aria-live="polite">Nusxalandi</div>
 <div class="install-bar" id="installBar" hidden>
   <span class="install-msg" id="installMsg"></span>
   <button class="install-do" id="installBtn" hidden>O‘rnatish</button>
@@ -235,7 +242,7 @@ function expandBushroAbbr(t) {
 }
 const FN_REF_ONLY = /^\s*[«‹]\s*[0-9٠-٩]+\s*[»›]\s*$/;
 const STRAY_PUNCT_ONLY = /^\s*[.,،؛:؟!]+\s*$/;
-function cardBody(text, own, head) {
+function cardBody(text, own, head, isUz) {
   text = markBushroSenses((text || "").replace(BUSHRO_HOMOGRAPH_TAIL, "").replace(BUSHRO_FORM_TAIL, "").replace(BUSHRO_XREF, (_m, pre, ref) => pre + "qarang: " + ref.trim()));
   const paras = [];
   for (const p of text.split(/\n+/)) {
@@ -247,6 +254,18 @@ function cardBody(text, own, head) {
   let mainHtml = "", morphHtml = "";
   for (const p of paras) {
     if (MORPH_HEAD.test(p)) { morphHtml += '<p class="para morph">' + (formatBushroMorph(p, head) || esc(p)) + '</p>'; continue; }
+    if (isUz) {
+      const hasAr = /[\u0600-\u06FF]/.test(p);
+      const hasLat = /[a-zA-Z]/.test(p);
+      if (hasAr && hasLat === false) {
+        mainHtml += '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(p.trim()).replace(/"/g, "&quot;") + '">' + esc(p.trim()) + '</p>';
+        continue;
+      }
+      if (hasLat && hasAr === false) {
+        mainHtml += '<p class="para uz-sub">' + esc(expandBushroAbbr(p)) + '</p>';
+        continue;
+      }
+    }
     mainHtml += '<p class="para">' + styleBushroNum(linkifyXref(esc(expandBushroAbbr(p)), own || "")) + '</p>';
   }
   return mainHtml + morphHtml;
@@ -255,7 +274,7 @@ function cardHTML(e, extraClass) {
   const izohLink = extraClass === "uz-card"
     ? '<a class="cross-link" href="https://abuyahyo.github.io/izoh/#/word/' + encodeURIComponent(String(e.root || "").trim().toLowerCase()) + '" target="_blank" rel="noopener">Izohda ↗</a>'
     : "";
-  return '<article class="card' + (extraClass ? " " + extraClass : "") + '" data-idx="' + e._idx + '"><div class="card-head"><h2 class="root">' + esc(e.root) + '</h2>' + izohLink + '</div><div class="body">' + cardBody(e.text, e._n, e.root) + '</div></article>';
+  return '<article class="card' + (extraClass ? " " + extraClass : "") + '" data-idx="' + e._idx + '"><div class="card-head"><h2 class="root">' + esc(e.root) + '</h2>' + izohLink + '</div><div class="body">' + cardBody(e.text, e._n, e.root, extraClass === "uz-card") + '</div></article>';
 }
 function showLoading() {
   countEl.textContent = "";
@@ -272,7 +291,7 @@ function doSearch(q) {
     let res = searchBookTitle("bushro_uz", uzNq).slice(0, 60), expanded = false;
     if (!res.length) { expanded = true; res = searchBookBody("bushro_uz", uzNq); }
     if (!res.length) { resEl.innerHTML = '<div class="empty"><span class="sym">∅</span><div class="msg">«' + esc(q) + '» bo‘yicha natija topilmadi</div></div>'; countEl.textContent = ""; return; }
-    countEl.textContent = res.length + " ta natija (o‘zbekcha → arabcha)" + (expanded ? " (izohlar ichidan)" : "");
+    countEl.textContent = expanded ? "Izohlar ichidan topildi" : "";
     resEl.innerHTML = '<div class="group-head">O‘zbekcha → arabcha <span class="count-pill">' + res.length + '</span></div>' + res.map(e => cardHTML(e, "uz-card")).join("");
     return;
   }
@@ -284,7 +303,7 @@ function doSearch(q) {
   let expanded = false;
   if (!res.length) { expanded = true; res = searchBookBody("bushro", nq); }
   if (!res.length) { resEl.innerHTML = '<div class="empty"><span class="sym">∅</span><div class="msg">«' + esc(q) + '» bo‘yicha natija topilmadi</div></div>'; countEl.textContent = ""; return; }
-  countEl.textContent = res.length + " ta natija (arabcha → o‘zbekcha)" + (expanded ? " (izohlar ichidan)" : "");
+  countEl.textContent = expanded ? "Izohlar ichidan topildi" : "";
   resEl.innerHTML = '<div class="group-head">Arabcha → o‘zbekcha <span class="count-pill">' + res.length + '</span></div>' + res.map(e => cardHTML(e, "aruz-card")).join("");
 }
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
@@ -294,7 +313,14 @@ qEl.addEventListener("keydown", e => { if (e.key === "Escape") { qEl.value = "";
 clearEl.addEventListener("click", () => { qEl.value = ""; setHash(""); doSearch(""); qEl.focus(); });
 resEl.addEventListener("click", e => {
   const xr = e.target.closest("a.xref");
-  if (xr) { e.preventDefault(); qEl.value = xr.dataset.q; setHash(xr.dataset.q); doSearch(xr.dataset.q); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  if (xr) { e.preventDefault(); qEl.value = xr.dataset.q; setHash(xr.dataset.q); doSearch(xr.dataset.q); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  const ar = e.target.closest(".ar-line");
+  if (ar && ar.dataset.copy && navigator.clipboard) {
+    navigator.clipboard.writeText(ar.dataset.copy).then(() => {
+      const t = document.getElementById("copyToast");
+      if (t) { t.classList.add("show"); clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove("show"), 1300); }
+    }).catch(() => {});
+  }
 });
 const toTop = $("#toTop");
 toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
