@@ -330,6 +330,27 @@ function expandBushroAbbr(t) {
 }
 const FN_REF_ONLY = /^\s*[«‹]\s*[0-9٠-٩]+\s*[»›]\s*$/;
 const STRAY_PUNCT_ONLY = /^\s*[.,،؛:؟!]+\s*$/;
+function dedupeUzArLines(html) {
+  const rows = [...html.matchAll(/<p class="para ar-line"[^>]*data-copy="([^"]*)"[^>]*>([\s\S]*?)<\/p>/g)];
+  if (rows.length < 2) return html;
+  const best = new Map();
+  for (const m of rows) {
+    const raw = m[1];
+    const key = normalize(raw);
+    const score = (raw.match(/[\u064B-\u0652\u0670]/g) || []).length;
+    const prev = best.get(key);
+    if (prev === undefined || score > prev.score) best.set(key, { raw, score });
+  }
+  const seen = new Set();
+  return html.replace(/<p class="para ar-line"[^>]*data-copy="([^"]*)"[^>]*>[\s\S]*?<\/p>/g, (full, raw) => {
+    const key = normalize(raw);
+    if (seen.has(key)) return "";
+    seen.add(key);
+    const winner = best.get(key).raw;
+    if (winner === raw) return full;
+    return '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + winner + '">' + winner + '</p>';
+  });
+}
 function cardBody(text, own, head, isUz) {
   text = markBushroSenses((text || "").replace(BUSHRO_HOMOGRAPH_TAIL, "").replace(BUSHRO_FORM_TAIL, "").replace(BUSHRO_XREF, (_m, pre, ref) => pre + "qarang: " + ref.trim()));
   const paras = [];
@@ -373,7 +394,7 @@ function cardBody(text, own, head, isUz) {
     }
     mainHtml += '<p class="para">' + styleBushroNum(linkifyXref(esc(expandBushroAbbr(p)), own || "")) + '</p>';
   }
-  return mainHtml + morphHtml;
+  return (isUz ? dedupeUzArLines(mainHtml) : mainHtml) + morphHtml;
 }
 function cardHTML(e, extraClass) {
   const izohExact = extraClass === "uz-card" ? IZOH_MAP[e._n] : "";
