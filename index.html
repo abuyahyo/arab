@@ -345,12 +345,12 @@ function cardBody(text, own, head, isUz) {
     if (MORPH_HEAD.test(p)) { morphHtml += '<p class="para morph">' + (formatBushroMorph(p, head) || esc(p)) + '</p>'; continue; }
     if (isUz) {
       const hasAr = /[\u0600-\u06FF]/.test(p);
-      const hasLat = /[a-zA-Z]/.test(p);
+      const hasLat = /[a-zA-Z]/.test(p.replace(/\byoki\b/gi, ""));
       if (hasLat && hasAr === false) {
         const next = paras[i + 1];
-        const nextIsAr = next && /[\u0600-\u06FF]/.test(next) && /[a-zA-Z]/.test(next) === false && MORPH_HEAD.test(next) === false;
+        const nextIsAr = next && /[\u0600-\u06FF]/.test(next) && /[a-zA-Z]/.test(next.replace(/\byoki\b/gi, "")) === false && MORPH_HEAD.test(next) === false;
         if (nextIsAr) {
-          const parts = next.split(/[،,]+/).map(x => x.trim()).filter(Boolean);
+          const parts = next.split(/\s+\byoki\b\s+|[،,]+/i).map(x => x.trim()).filter(Boolean);
           const firstAr = parts.shift() || next.trim();
           mainHtml += '<div class="uz-pair"><p class="para uz-sub">' + esc(expandBushroAbbr(p)) + '</p>'
             + '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(firstAr).replace(/"/g, "&quot;") + '">' + esc(firstAr) + '</p></div>';
@@ -364,7 +364,7 @@ function cardBody(text, own, head, isUz) {
         continue;
       }
       if (hasAr && hasLat === false) {
-        const parts = p.split(/[،,]+/).map(x => x.trim()).filter(Boolean);
+        const parts = p.split(/\s+\byoki\b\s+|[،,]+/i).map(x => x.trim()).filter(Boolean);
         for (const part of parts) {
           mainHtml += '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(part).replace(/"/g, "&quot;") + '">' + esc(part) + '</p>';
         }
