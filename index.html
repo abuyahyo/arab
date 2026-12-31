@@ -289,6 +289,12 @@ function searchBookBody(src, nq) {
   return intext;
 }
 function linkifyXref(s, own) {
+  s = s.replace(/\b(solishtiring|qarang)(:?\s+)<bdi class="ar-inline" dir="rtl" lang="ar">([^<]+)<\/bdi>/gi, (m, label, sp, arWord) => {
+    const t = arWord.trim(), nt = normalize(t);
+    return (nt && nt !== own && ROOTSET.has(nt))
+      ? label + sp + '<a class="xref" data-q="' + esc(t) + '"><bdi class="ar-inline" dir="rtl" lang="ar">' + arWord + '</bdi></a>'
+      : m;
+  });
   return s.replace(/\(([^()]{1,28})\)/g, (m, inner) => {
     const t = inner.trim(), nt = normalize(t);
     return (nt && nt !== own && ROOTSET.has(nt)) ? '(<a class="xref" data-q="' + esc(t) + '">' + esc(t) + '</a>)' : m;
