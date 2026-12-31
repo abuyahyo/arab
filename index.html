@@ -141,6 +141,7 @@
 
   .ar-inline{unicode-bidi:isolate;font-size:1.1em;line-height:1.45;color:var(--ink)}
   .card .ar-ex{margin:5px 0 0 12px;padding-left:10px;border-left:2px solid var(--line);font-size:.96em;line-height:1.65}
+  .card .ar-ex + .para:not(.ar-ex){margin-top:12px}
 
   .prep-hint{display:inline-flex;align-items:baseline;gap:5px;padding:1px 8px;margin:2px 0;border-radius:7px;background:rgba(27,78,64,.06);font-size:.9em;color:var(--ink-soft);vertical-align:baseline}
   .prep-hint .prep-ar{unicode-bidi:isolate;font-size:1.12em;color:var(--accent);font-weight:500}
@@ -378,7 +379,7 @@ function formatArPara(raw, own, head) {
     return (map[prep] || prep + " ") + noun;
   };
   const wrapPrep = html => hText ? html.replace(/\(([^()]{1,60}?)\s+<bdi class="ar-inline" dir="rtl" lang="ar">(من|إلى|الى|عن|على|في|فى|ب|ل|مع|عند|بين|حتّى|حتى)\s*<\/bdi>\s*\)(\s*;)?/g, (_m, uz, prep) => '<span class="prep-hint"><bdi class="prep-ar" dir="rtl" lang="ar">' + hText + ' ' + formatPrepAr(prep, uz) + '</bdi> — ' + uz.trim() + '</span>') : html;
-  let clean = expandBushroAbbr(raw).replace(/;\s*shuningdek\.?\s*$/i, "").trim();
+  let clean = expandBushroAbbr(raw).replace(/;\s*shuningdek\.?\s*$/i, "").replace(/;\s*$/, "").trim();
   const wrapAr = html => html.replace(/([\u0600-\u06FF\u064B-\u065F\u0670]+(?:[\s\u0640]+[\u0600-\u06FF\u064B-\u065F\u0670]+)*)/g, '<bdi class="ar-inline" dir="rtl" lang="ar">$1</bdi>');
   const parts = clean.split(/\s*;\s*/).map(x => x.trim()).filter(Boolean);
   if (parts.length > 1) {
@@ -393,7 +394,7 @@ function formatArPara(raw, own, head) {
     }
     if (exParts.length) {
       const headHtml = '<p class="para">' + styleBushroNum(linkifyXref(wrapPrep(wrapAr(esc(mainParts.join("; ")))), own || "")) + '</p>';
-      const exHtml = exParts.map(ex => '<p class="para ar-ex">' + wrapPrep(wrapAr(esc(ex))) + '</p>').join("");
+      const exHtml = exParts.map(ex => '<p class="para ar-ex">' + wrapAr(esc(ex)) + '</p>').join("");
       return headHtml + exHtml;
     }
   }
