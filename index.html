@@ -369,7 +369,15 @@ function dedupeUzArLines(html) {
 }
 function formatArPara(raw, own, head) {
   const hText = head && /[\u0600-\u06FF]/.test(head) ? esc(head.trim()) : "";
-  const wrapPrep = html => hText ? html.replace(/\(([^()]{1,60}?)\s+<bdi class="ar-inline" dir="rtl" lang="ar">(من|إلى|الى|عن|على|في|فى|ب|ل|مع|عند|بين|حتّى|حتى)\s*<\/bdi>\s*\)/g, (_m, uz, prep) => '<span class="prep-hint"><bdi class="prep-ar" dir="rtl" lang="ar">' + hText + ' ' + prep + '</bdi> — ' + uz.trim() + '</span>') : html;
+  const formatPrepAr = (prep, uz) => {
+    const hasKim = /\bkim/i.test(uz);
+    const hasNima = /\bnima/i.test(uz);
+    const hasQayer = /\bqayer/i.test(uz);
+    const noun = (hasQayer && hasKim === false && hasNima === false) ? "مَكَانٍ" : ((hasKim && hasNima === false) ? "شَخْصٍ" : "شَيْءٍ");
+    const map = {"ل":"لِ","ب":"بِ","من":"مِنْ ","إلى":"إِلَى ","الى":"إِلَى ","عن":"عَنْ ","على":"عَلَى ","في":"فِي ","فى":"فِي ","مع":"مَعَ ","عند":"عِنْدَ ","بين":"بَيْنَ ","حتّى":"حَتَّى ","حتى":"حَتَّى "};
+    return (map[prep] || prep + " ") + noun;
+  };
+  const wrapPrep = html => hText ? html.replace(/\(([^()]{1,60}?)\s+<bdi class="ar-inline" dir="rtl" lang="ar">(من|إلى|الى|عن|على|في|فى|ب|ل|مع|عند|بين|حتّى|حتى)\s*<\/bdi>\s*\)(\s*;)?/g, (_m, uz, prep) => '<span class="prep-hint"><bdi class="prep-ar" dir="rtl" lang="ar">' + hText + ' ' + formatPrepAr(prep, uz) + '</bdi> — ' + uz.trim() + '</span>') : html;
   let clean = expandBushroAbbr(raw).replace(/;\s*shuningdek\.?\s*$/i, "").trim();
   const wrapAr = html => html.replace(/([\u0600-\u06FF\u064B-\u065F\u0670]+(?:[\s\u0640]+[\u0600-\u06FF\u064B-\u065F\u0670]+)*)/g, '<bdi class="ar-inline" dir="rtl" lang="ar">$1</bdi>');
   const parts = clean.split(/\s*;\s*/).map(x => x.trim()).filter(Boolean);
