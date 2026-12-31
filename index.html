@@ -129,6 +129,13 @@
   .hint-chip.ar-chip{font-family:-apple-system,"SF Arabic","Geeza Pro",system-ui,serif;font-size:16px;padding:4px 14px}
   .hint-chip:active{border-color:var(--accent);transform:scale(.96)}
   :root[data-theme="dark"] .hint-chip{background:#14221D}
+
+  .card.uz-card .ar-chips{display:flex;flex-wrap:wrap;gap:8px;direction:rtl;justify-content:flex-start;margin:4px 0 6px}
+  .card.uz-card .ar-chips .ar-line{margin:0;padding:4px 12px;border-radius:10px;background:var(--paper-deep);border:1px solid var(--line);font-size:1.22em;line-height:1.55}
+  .card.uz-card .uz-pair .ar-pair-group{display:flex;flex-wrap:wrap;gap:6px;direction:rtl;justify-content:flex-start;flex:0 1 auto;max-width:100%}
+  .card.uz-card .uz-pair .ar-pair-group .ar-line{margin:0;padding:2px 9px;border-radius:8px;background:var(--paper-deep);border:1px solid var(--line);font-size:1.18em;line-height:1.5}
+  .card.uz-card .para.uz-sub::first-letter{text-transform:lowercase}
+  :root[data-theme="dark"] .card.uz-card .ar-chips .ar-line,:root[data-theme="dark"] .card.uz-card .uz-pair .ar-pair-group .ar-line{background:#0D1613;border-color:#22352E}
 </style>
 </head>
 <body>
@@ -360,41 +367,53 @@ function cardBody(text, own, head, isUz) {
     else if (STRAY_PUNCT_ONLY.test(p) && paras.length) paras[paras.length - 1] = paras[paras.length - 1].replace(/\s+$/, "") + p.trim();
     else paras.push(p);
   }
+  const isPureAr = line => {
+    const hasAr = /[\u0600-\u06FF]/.test(line);
+    const hasLat = /[a-zA-Z]/.test(line.replace(/\byoki\b/gi, ""));
+    return hasAr && hasLat === false && MORPH_HEAD.test(line) === false;
+  };
+  const splitAr = line => line.split(/\s+\byoki\b\s+|[،,]+/i).map(x => x.trim()).filter(Boolean);
+  const arChip = txt => {
+    const safe = esc(txt).replace(/"/g, "&quot;");
+    return '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + safe + '">' + esc(txt) + '</p>';
+  };
   let mainHtml = "", morphHtml = "";
   for (let i = 0; i < paras.length; i++) {
     const p = paras[i];
     if (MORPH_HEAD.test(p)) { morphHtml += '<p class="para morph">' + (formatBushroMorph(p, head) || esc(p)) + '</p>'; continue; }
     if (isUz) {
+      if (isPureAr(p)) {
+        let chipHtml = "";
+        while (i < paras.length && isPureAr(paras[i])) {
+          for (const part of splitAr(paras[i])) chipHtml += arChip(part);
+          i++;
+        }
+        i--;
+        mainHtml += '<div class="ar-chips">' + dedupeUzArLines(chipHtml) + '</div>';
+        continue;
+      }
       const hasAr = /[\u0600-\u06FF]/.test(p);
       const hasLat = /[a-zA-Z]/.test(p.replace(/\byoki\b/gi, ""));
       if (hasLat && hasAr === false) {
-        const next = paras[i + 1];
-        const nextIsAr = next && /[\u0600-\u06FF]/.test(next) && /[a-zA-Z]/.test(next.replace(/\byoki\b/gi, "")) === false && MORPH_HEAD.test(next) === false;
-        if (nextIsAr) {
-          const parts = next.split(/\s+\byoki\b\s+|[،,]+/i).map(x => x.trim()).filter(Boolean);
-          const firstAr = parts.shift() || next.trim();
+        let pairAr = "";
+        let j = i + 1;
+        while (j < paras.length && isPureAr(paras[j])) {
+          for (const part of splitAr(paras[j])) pairAr += arChip(part);
+          j++;
+        }
+        if (pairAr) {
           mainHtml += '<div class="uz-pair"><p class="para uz-sub">' + esc(expandBushroAbbr(p)) + '</p>'
-            + '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(firstAr).replace(/"/g, "&quot;") + '">' + esc(firstAr) + '</p></div>';
-          for (const extra of parts) {
-            mainHtml += '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(extra).replace(/"/g, "&quot;") + '">' + esc(extra) + '</p>';
-          }
-          i++;
+            + '<div class="ar-pair-group">' + dedupeUzArLines(pairAr) + '</div></div>';
+          i = j - 1;
           continue;
         }
         mainHtml += '<p class="para uz-sub">' + esc(expandBushroAbbr(p)) + '</p>';
         continue;
       }
-      if (hasAr && hasLat === false) {
-        const parts = p.split(/\s+\byoki\b\s+|[،,]+/i).map(x => x.trim()).filter(Boolean);
-        for (const part of parts) {
-          mainHtml += '<p class="para ar-line" dir="rtl" lang="ar" data-copy="' + esc(part).replace(/"/g, "&quot;") + '">' + esc(part) + '</p>';
-        }
-        continue;
-      }
     }
     mainHtml += '<p class="para">' + styleBushroNum(linkifyXref(esc(expandBushroAbbr(p)), own || "")) + '</p>';
   }
-  return (isUz ? dedupeUzArLines(mainHtml) : mainHtml) + morphHtml;
+  return mainHtml + morphHtml;
 }
 function cardHTML(e, extraClass) {
   const izohExact = extraClass === "uz-card" ? IZOH_MAP[e._n] : "";
