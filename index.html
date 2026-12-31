@@ -132,6 +132,7 @@
 "use strict";
 const BUSHRO_AR_URL = "data/bushro.json";
 const BUSHRO_UZ_URL = "data/bushro_uz.json";
+const IZOH_WORDS_URL = "data/izoh_words.json";
 const TASHKEEL = /[\u064B-\u0652\u0670\u0640]/g;
 const normalize = s => (s || "").toLowerCase().replace(TASHKEEL, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/[‘’ʻʼ`´]/g, "'").replace(/\s+/g, " ").trim();
 const LATIN_RE = /[a-z]/i;
@@ -145,6 +146,7 @@ const $ = s => document.querySelector(s);
 const qEl = $("#q"), clearEl = $("#clear"), countEl = $("#count"), resEl = $("#results");
 let DATA = { bushro: [], bushro_uz: [] };
 let ROOTSET = new Set();
+let IZOH_MAP = {};
 let scale = parseFloat(localStorage.getItem("reader_scale") || "1") || 1;
 let dataReady = false;
 let pendingQuery = null;
@@ -156,7 +158,8 @@ async function loadJSON(url) {
 }
 async function loadInitial() {
   try {
-    const [bushro, bushroUz] = await Promise.all([loadJSON(BUSHRO_AR_URL), loadJSON(BUSHRO_UZ_URL)]);
+    const [bushro, bushroUz, izohWords] = await Promise.all([loadJSON(BUSHRO_AR_URL), loadJSON(BUSHRO_UZ_URL), loadJSON(IZOH_WORDS_URL).catch(() => ({}))]);
+    IZOH_MAP = (izohWords && typeof izohWords === 'object') ? izohWords : {};
     DATA.bushro = Array.isArray(bushro) ? bushro : [];
     DATA.bushro_uz = Array.isArray(bushroUz) ? bushroUz : [];
     for (const src of ["bushro", "bushro_uz"]) {
@@ -296,8 +299,9 @@ function cardBody(text, own, head, isUz) {
   return mainHtml + morphHtml;
 }
 function cardHTML(e, extraClass) {
-  const izohLink = extraClass === "uz-card"
-    ? '<a class="cross-link" href="https://abuyahyo.github.io/izoh/#/word/' + encodeURIComponent(String(e.root || "").trim().toLowerCase()) + '" target="_blank" rel="noopener">Izohda ↗</a>'
+  const izohExact = extraClass === "uz-card" ? IZOH_MAP[e._n] : "";
+  const izohLink = izohExact
+    ? '<a class="cross-link" href="https://abuyahyo.github.io/izoh/#/word/' + encodeURIComponent(izohExact) + '" target="_blank" rel="noopener">Izohda ↗</a>'
     : "";
   return '<article class="card' + (extraClass ? " " + extraClass : "") + '" data-idx="' + e._idx + '"><div class="card-head"><h2 class="root">' + esc(e.root) + '</h2>' + izohLink + '</div><div class="body">' + cardBody(e.text, e._n, e.root, extraClass === "uz-card") + '</div></article>';
 }
