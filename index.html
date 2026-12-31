@@ -374,6 +374,7 @@ function formatArPara(raw, own) {
       let seg = parts[k].replace(/^shuningdek\s+/i, "").trim();
       const startsAr = /^[\u0600-\u06FF\u064B-\u065F\u0670]/.test(seg) || /^\.\.\.[\u0600-\u06FF]/.test(seg);
       if (k > 0 && startsAr) exParts.push(seg);
+      else if (exParts.length) exParts[exParts.length - 1] += "; " + parts[k];
       else mainParts.push(parts[k]);
     }
     if (exParts.length) {
