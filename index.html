@@ -389,12 +389,18 @@ function cardBody(text, own, head, isUz) {
   if (isUz === false && head && /[\u0600-\u06FF]/.test(head) && text && text.includes("~")) {
     const h = head.trim();
     const hClean = h.replace(/[\u064B-\u064D]+$/g, "");
+    const hFem = hClean.replace(/[\u064B-\u0650]+$/g, "").replace(/ى([\u0651]?)$/, "ي$1") + "ة";
     text = text
+      .replace(/~\s*ـة/g, hFem)
       .replace(/~\s+([\u0600-\u06FF\u064B-\u065F\u0670]+)\s+الـ?(?=[\s.,;]|$)/g, "$1 ال" + hClean)
       .replace(/الـ?\s*~/g, "ال" + hClean)
       .replace(/((?:[\u0600-\u06FF\u064B-\u065F\u0670]+[\s\u0640]+)+)~(\s*[\u0600-\u06FF]?)/g, (m, pre, after) => {
         if (after && /[\u0600-\u06FF]/.test(after)) return m;
-        return "~ " + pre.trim() + after;
+        const first = pre.trim().split(/\s+/)[0];
+        if (/^(إلى|الى|عن|على|في|فى|من|مع|عند|بين|حتّى|حتى|ل[اأإ]|ب[اأإ]|ك[اأإ])/.test(first)) {
+          return "~ " + pre.trim() + after;
+        }
+        return m;
       })
       .replace(/~(?=[\u0621-\u064A])/g, hClean)
       .replace(/~/g, h);
