@@ -381,7 +381,7 @@ function formatArPara(raw, own, head) {
     const map = {"ل":"لِ","ب":"بِ","من":"مِنْ ","إلى":"إِلَى ","الى":"إِلَى ","عن":"عَنْ ","على":"عَلَى ","في":"فِي ","فى":"فِي ","مع":"مَعَ ","عند":"عِنْدَ ","بين":"بَيْنَ ","حتّى":"حَتَّى ","حتى":"حَتَّى "};
     return (map[prep] || prep + " ") + noun;
   };
-  const wrapPrep = html => hText ? html.replace(/\(([^()]{1,60}?)\s+<bdi class="ar-inline" dir="rtl" lang="ar">(من|إلى|الى|عن|على|في|فى|ب|ل|مع|عند|بين|حتّى|حتى)\s*<\/bdi>\s*\)(\s*;)?/g, (_m, uz, prep) => '<span class="prep-hint"><bdi class="prep-ar" dir="rtl" lang="ar">' + hText + ' ' + formatPrepAr(prep, uz) + '</bdi> — ' + uz.trim() + '</span>') : html;
+  const wrapPrep = html => hText ? html.replace(/\(([^()]{1,60}?)\s+<bdi class="ar-inline" dir="rtl" lang="ar">(من|إلى|الى|عن|على|في|فى|ب|ل|مع|عند|بين|حتّى|حتى)\s*<\/bdi>\s*\)(\s*;)?/g, (_m, uz, prep) => '<span class="prep-hint"><bdi class="prep-ar" dir="rtl" lang="ar">' + hText + ' ' + formatPrepAr(prep, uz) + '</bdi></span>') : html;
   const isIdiom = /^[◆*]\s*/.test(raw.trim());
   let clean = expandBushroAbbr(raw.trim().replace(/^[◆*]\s*/, "")).replace(/;\s*shuningdek\.?\s*$/i, "").replace(/;\s*$/, "").trim();
   const wrapAr = html => html.replace(/([\u0600-\u06FF\u064B-\u065F\u0670]+(?:[\s\u0640]+[\u0600-\u06FF\u064B-\u065F\u0670]+)*)/g, '<bdi class="ar-inline" dir="rtl" lang="ar">$1</bdi>');
