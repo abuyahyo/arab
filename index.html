@@ -361,6 +361,14 @@ function dedupeUzArLines(html) {
   });
 }
 function cardBody(text, own, head, isUz) {
+  if (isUz === false && head && /[\u0600-\u06FF]/.test(head) && text && text.includes("~")) {
+    const h = head.trim();
+    const hClean = h.replace(/[\u064B-\u064D]+$/g, "");
+    text = text
+      .replace(/الـ?\s*~/g, "ال" + hClean)
+      .replace(/~(?=[\u0621-\u064A])/g, hClean)
+      .replace(/~/g, h);
+  }
   text = markBushroSenses((text || "").replace(BUSHRO_HOMOGRAPH_TAIL, "").replace(BUSHRO_FORM_TAIL, "").replace(BUSHRO_XREF, (_m, pre, ref) => pre + "qarang: " + ref.trim()));
   const paras = [];
   for (const p of text.split(/\n+/)) {
