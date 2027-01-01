@@ -28,8 +28,8 @@ test('PWA metadata names the Uzbek Arab dictionary', async () => {
   assert.equal(manifest.dir, 'ltr');
 });
 
-test('Bushro datasets are valid non-empty JSON arrays', async () => {
-  for (const file of ['bushro.json', 'bushro_uz.json']) {
+test('Arab datasets are valid non-empty JSON arrays', async () => {
+  for (const file of ['arab.json', 'arab_uz.json']) {
     const rows = await readJson(file);
     assert.ok(Array.isArray(rows) && rows.length > 0, `${file} must be a non-empty array`);
     assert.ok(

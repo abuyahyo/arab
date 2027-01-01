@@ -1,31 +1,31 @@
-"""Convert a Bushro (Arabic↔Uzbek) source into data/bushro.json for the SPA.
+"""Convert a Arab (Arabic↔Uzbek) source into data/arab.json for the SPA.
 
 The app expects an array of {root, text} objects (same shape as maqayis /
 mufradat), where `root` is the Arabic headword and `text` is the Uzbek
 translation/explanation. Search indexes both fields.
 
-The Bushro data ships in third-party form (most likely a SQLite .db from the
+The Arab data ships in third-party form (most likely a SQLite .db from the
 Android app, but CSV / TSV / JSON are also supported). This script detects the
 source type by extension, lets you inspect its structure, auto-guesses the
 Arabic vs Uzbek columns, and writes the converted JSON.
 
 USAGE
   # 1) See what's inside (tables, columns, sample rows) — start here:
-  python build_bushro.py path/to/source.db --inspect
+  python build_arab.py path/to/source.db --inspect
 
   # 2) Convert (auto-guess columns):
-  python build_bushro.py path/to/source.db
+  python build_arab.py path/to/source.db
 
   # 3) Convert with explicit mapping when auto-guess is wrong:
-  python build_bushro.py source.db --table words --ar word --uz meaning
-  python build_bushro.py source.csv --ar 0 --uz 1            # CSV by index
-  python build_bushro.py source.json --ar arabic --uz uzbek  # JSON by key
+  python build_arab.py source.db --table words --ar word --uz meaning
+  python build_arab.py source.csv --ar 0 --uz 1            # CSV by index
+  python build_arab.py source.json --ar arabic --uz uzbek  # JSON by key
 
-  # Output path (default data/bushro.json):
-  python build_bushro.py source.db --out data/bushro.json
+  # Output path (default data/arab.json):
+  python build_arab.py source.db --out data/arab.json
 
 Notes
-  - data/bushro.json is gitignored on purpose (third-party, copyrighted by
+  - data/arab.json is gitignored on purpose (third-party, copyrighted by
     SamAndroidDeveloper); this script never commits it.
   - Only stdlib is used: sqlite3, csv, json.
 """
@@ -177,13 +177,13 @@ def build(pairs):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Convert Bushro source → data/bushro.json")
+    ap = argparse.ArgumentParser(description="Convert Arab source → data/arab.json")
     ap.add_argument("source", help="path to .db/.sqlite, .csv/.tsv, or .json")
     ap.add_argument("--inspect", action="store_true", help="print structure and exit (SQLite)")
     ap.add_argument("--table", help="SQLite table name")
     ap.add_argument("--ar", help="Arabic column/key (name or index)")
     ap.add_argument("--uz", help="Uzbek column/key (name or index)")
-    ap.add_argument("--out", default="data/bushro.json", help="output path")
+    ap.add_argument("--out", default="data/arab.json", help="output path")
     args = ap.parse_args()
 
     src = Path(args.source)

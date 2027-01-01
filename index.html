@@ -220,8 +220,8 @@
 </div>
 <script>
 "use strict";
-const BUSHRO_AR_URL = "data/bushro.json";
-const BUSHRO_UZ_URL = "data/bushro_uz.json";
+const ARAB_AR_URL = "data/arab.json";
+const ARAB_UZ_URL = "data/arab_uz.json";
 const IZOH_WORDS_URL = "data/izoh_words.json";
 const TASHKEEL = /[\u064B-\u0652\u0670\u0640]/g;
 const normalize = s => (s || "").toLowerCase().replace(TASHKEEL, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/[‘’ʻʼ`´]/g, "'").replace(/\s+/g, " ").trim();
@@ -234,7 +234,7 @@ const cyrToLat = s => s.replace(/[а-яёўқғҳА-ЯЁЎҚҒҲ]/g, c => CYR_LA
 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const $ = s => document.querySelector(s);
 const qEl = $("#q"), clearEl = $("#clear"), countEl = $("#count"), resEl = $("#results");
-let DATA = { bushro: [], bushro_uz: [] };
+let DATA = { arab: [], arab_uz: [] };
 let ROOTSET = new Set();
 let IZOH_MAP = {};
 let scale = parseFloat(localStorage.getItem("reader_scale") || "1") || 1;
@@ -248,14 +248,14 @@ async function loadJSON(url) {
 }
 async function loadInitial() {
   try {
-    const [bushro, bushroUz, izohWords] = await Promise.all([loadJSON(BUSHRO_AR_URL), loadJSON(BUSHRO_UZ_URL), loadJSON(IZOH_WORDS_URL).catch(() => ({}))]);
+    const [arab, arabUz, izohWords] = await Promise.all([loadJSON(ARAB_AR_URL), loadJSON(ARAB_UZ_URL), loadJSON(IZOH_WORDS_URL).catch(() => ({}))]);
     IZOH_MAP = (izohWords && typeof izohWords === 'object') ? izohWords : {};
-    DATA.bushro = Array.isArray(bushro) ? bushro : [];
-    DATA.bushro_uz = Array.isArray(bushroUz) ? bushroUz : [];
-    for (const src of ["bushro", "bushro_uz"]) {
+    DATA.arab = Array.isArray(arab) ? arab : [];
+    DATA.arab_uz = Array.isArray(arabUz) ? arabUz : [];
+    for (const src of ["arab", "arab_uz"]) {
       DATA[src].forEach((e, i) => {
         e._n = normalize(e.root); e._t = normalize(e.text); e._src = src; e._idx = i;
-        if (e._n && src === "bushro") ROOTSET.add(e._n);
+        if (e._n && src === "arab") ROOTSET.add(e._n);
       });
     }
     countEl.textContent = "";
@@ -300,10 +300,10 @@ function linkifyXref(s, own) {
     return (nt && nt !== own && ROOTSET.has(nt)) ? '(<a class="xref" data-q="' + esc(t) + '">' + esc(t) + '</a>)' : m;
   });
 }
-const BUSHRO_FORM_TAIL = /\n+[ \t]*(?:IV|IX|X|VI{0,3}|I{1,3})(?:-\d{1,2})?[ \t]*$/;
-const BUSHRO_HOMOGRAPH_TAIL = /\n+[ \t]*\d{1,2}[ \t]*$/;
-const BUSHRO_XREF = /(^|\n\n)[-'\d \t]*=[ \t]*-?[ \t]*([؀-ۿ]+(?:[ \t]+[؀-ۿ]+)*)[ \t]*(?=\n\n|$)/g;
-function splitBushroHomographs(t) {
+const ARAB_FORM_TAIL = /\n+[ \t]*(?:IV|IX|X|VI{0,3}|I{1,3})(?:-\d{1,2})?[ \t]*$/;
+const ARAB_HOMOGRAPH_TAIL = /\n+[ \t]*\d{1,2}[ \t]*$/;
+const ARAB_XREF = /(^|\n\n)[-'\d \t]*=[ \t]*-?[ \t]*([؀-ۿ]+(?:[ \t]+[؀-ۿ]+)*)[ \t]*(?=\n\n|$)/g;
+function splitArabHomographs(t) {
   const re = /(^|[;\s(])([1-9])\.(?=\s*(?:\d\)|[^\d\s]))/g, cands = [];
   let m;
   while ((m = re.exec(t))) { const hs = m.index + m[1].length; cands.push({ num: +m[2], headStart: hs, dotEnd: hs + 2 }); }
@@ -316,13 +316,13 @@ function splitBushroHomographs(t) {
   }
   return t;
 }
-const markBushroSenses = t => splitBushroHomographs(t.replace(/[ \t]*\*[ \t]*/g, "\n\n◆ ")).replace(/(^|[;.])[ \t]*(\d{1,2}\))/g, (_m, sep, num) => (sep === "" ? "" : sep + "\n\n") + num);
-const styleBushroNum = s => s.replace(/^(\d{1,2}[).]|◆)/, '<span class="sense-num">$1</span>');
+const markArabSenses = t => splitArabHomographs(t.replace(/[ \t]*\*[ \t]*/g, "\n\n◆ ")).replace(/(^|[;.])[ \t]*(\d{1,2}\))/g, (_m, sep, num) => (sep === "" ? "" : sep + "\n\n") + num);
+const styleArabNum = s => s.replace(/^(\d{1,2}[).]|◆)/, '<span class="sense-num">$1</span>');
 const MORPH_LABELS = {"ko'p.":"ko‘plik","ko'p":"ko‘plik","ikk.":"ikkilik","ikk":"ikkilik","muan.":"muannas","muan":"muannas","qar.":"qarang","qar":"qarang",",":"yoki"};
 const MORPH_ROMAN = /^(?:I{1,3}|IV|VI{0,3}|IX|X)$/;
 const MORPH_HEAD = /^(?:\d{1,2}-\s*)?(?:(?:I{1,3}|IV|VI{0,3}|IX|X)-|ko'p\.?-|ikk\.?-|muan\.?-|qar\.?-|,-)/;
 const HARAKAT = "\u064B\u064C\u064D\u064E\u064F\u0650\u0651\u0652";
-function bushroSoundPlural(head, ending) {
+function arabSoundPlural(head, ending) {
   if (!head) return null;
   let h = head.trim().replace(new RegExp("[" + HARAKAT + "]+$"), "");
   if (/ة$/.test(h)) h = h.replace(/ة$/, "");
@@ -331,7 +331,7 @@ function bushroSoundPlural(head, ending) {
   h = h.replace(new RegExp("[" + HARAKAT + "]+$"), "");
   return /[؀-ۿ]/.test(h) ? h + ending : null;
 }
-function formatBushroMorph(seg, head) {
+function formatArabMorph(seg, head) {
   const tokens = seg.split("-").map(t => t.trim()).filter(Boolean);
   if (!tokens.length) return null;
   const groups = []; let cur = null, started = false, i = 0, sensePrefix = "";
@@ -341,7 +341,7 @@ function formatBushroMorph(seg, head) {
     const tok = tokens[i], lab = MORPH_LABELS[tok];
     if (lab) { if (!cur || cur.label !== lab) { cur = { label: lab, values: [] }; groups.push(cur); } started = true; }
     else if (/[؀-ۿ]/.test(tok) && cur) {
-      const v = (cur.label === "ko‘plik" && /^اتٌ?$/.test(tok)) ? (bushroSoundPlural(head, tok) || "ـ" + tok) : tok;
+      const v = (cur.label === "ko‘plik" && /^اتٌ?$/.test(tok)) ? (arabSoundPlural(head, tok) || "ـ" + tok) : tok;
       cur.values.push('<bdi dir="rtl">' + esc(v) + '</bdi>');
     }
   }
@@ -349,10 +349,10 @@ function formatBushroMorph(seg, head) {
   const parts = groups.filter(g => g.values.length).map(g => '<span class="morph-l">' + g.label + ':</span> ' + g.values.join(", "));
   return parts.length ? sensePrefix + parts.join(" · ") : null;
 }
-const BUSHRO_ABBR = {"k.ningdir":"kimningdir","n.ningdir":"nimaningdir","n.bilandir":"nima bilandir","k.bilandir":"kim bilandir","k.uchundir":"kim uchundir","n.uchundir":"nima uchundir","n.dandir":"nimadandir","k.dandir":"kimdandir","n.gadir":"nimagadir","k.gadir":"kimgadir","n.nidir":"nimanidir","k.nidir":"kimnidir","n.dadir":"nimadadir","k.dadir":"kimdadir","n.dir":"nimadir","k.dir":"kimdir","n.ning":"nimaning","k.ning":"kimning","n.dan":"nimadan","k.dan":"kimdan","n.ga":"nimaga","k.ga":"kimga","n.ni":"nimani","k.ni":"kimni","n.da":"nimada","k.da":"kimda","sol.":"solishtiring","o'xshat.":"o'xshatish","qar.":"qarang","shun.":"shuningdek","mas.":"masalan","majh.":"majhul","gram.":"grammatik","qisq.":"qisqartma","maqol.":"maqol","qo'sh.":"qo'shimcha","bot.":"botanika","zool.":"zoologiya","anat.":"anatomiya","mat.":"matematika","fiz.":"fizika","biol.":"biologiya","astr.":"astronomiya","tar.":"tarix","harb.":"harbiy","sport.":"sport","yur.":"yuridik","tex.":"texnika","din.":"diniy","fals.":"falsafa","fon.":"fonetika","muz.":"musiqa","arxit.":"arxitektura","min.":"mineralogiya","shaxm.":"shaxmat","med.":"tibbiyot","kimyo.":"kimyo","kart.":"karta o'yini","geol.":"geologiya","poligr.":"poligrafiya","buxg.":"buxgalteriya","mif.":"mifologiya","av.":"aviatsiya","iqt.":"iqtisodiyot","cherk.":"cherkov","folk.":"folklor","siyos.":"siyosiy","dip.":"diplomatiya","mol.":"moliya","bibl.":"bibliya","esk.":"eskirgan","matal.":"matal","adab.":"adabiyot","mus.":"musiqa","savdo.":"savdo","ravish.":"ravish","jam.":"jamlik"};
-const BUSHRO_ABBR_RE = new RegExp("\\b(?:" + Object.keys(BUSHRO_ABBR).map(a => a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g");
-function expandBushroAbbr(t) {
-  return t.replace(/\bsh\.\s*k\.ni\b/g, "shu kabilarni").replace(/\bsh\.\s*k\./g, "shu kabilar").replace(/\btush\.\s*k\./g, "tushum kelishigi").replace(/\bva\s+b\.(?!\w)/g, "va boshqalar").replace(BUSHRO_ABBR_RE, m => BUSHRO_ABBR[m] || m).replace(/(^|[^a-z'.؀-ۿ])([kn])\.(?![a-z'])/g, (_m, p, c) => p + (c === "k" ? "kim" : "nima"));
+const ARAB_ABBR = {"k.ningdir":"kimningdir","n.ningdir":"nimaningdir","n.bilandir":"nima bilandir","k.bilandir":"kim bilandir","k.uchundir":"kim uchundir","n.uchundir":"nima uchundir","n.dandir":"nimadandir","k.dandir":"kimdandir","n.gadir":"nimagadir","k.gadir":"kimgadir","n.nidir":"nimanidir","k.nidir":"kimnidir","n.dadir":"nimadadir","k.dadir":"kimdadir","n.dir":"nimadir","k.dir":"kimdir","n.ning":"nimaning","k.ning":"kimning","n.dan":"nimadan","k.dan":"kimdan","n.ga":"nimaga","k.ga":"kimga","n.ni":"nimani","k.ni":"kimni","n.da":"nimada","k.da":"kimda","sol.":"solishtiring","o'xshat.":"o'xshatish","qar.":"qarang","shun.":"shuningdek","mas.":"masalan","majh.":"majhul","gram.":"grammatik","qisq.":"qisqartma","maqol.":"maqol","qo'sh.":"qo'shimcha","bot.":"botanika","zool.":"zoologiya","anat.":"anatomiya","mat.":"matematika","fiz.":"fizika","biol.":"biologiya","astr.":"astronomiya","tar.":"tarix","harb.":"harbiy","sport.":"sport","yur.":"yuridik","tex.":"texnika","din.":"diniy","fals.":"falsafa","fon.":"fonetika","muz.":"musiqa","arxit.":"arxitektura","min.":"mineralogiya","shaxm.":"shaxmat","med.":"tibbiyot","kimyo.":"kimyo","kart.":"karta o'yini","geol.":"geologiya","poligr.":"poligrafiya","buxg.":"buxgalteriya","mif.":"mifologiya","av.":"aviatsiya","iqt.":"iqtisodiyot","cherk.":"cherkov","folk.":"folklor","siyos.":"siyosiy","dip.":"diplomatiya","mol.":"moliya","bibl.":"bibliya","esk.":"eskirgan","matal.":"matal","adab.":"adabiyot","mus.":"musiqa","savdo.":"savdo","ravish.":"ravish","jam.":"jamlik"};
+const ARAB_ABBR_RE = new RegExp("\\b(?:" + Object.keys(ARAB_ABBR).map(a => a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g");
+function expandArabAbbr(t) {
+  return t.replace(/\bsh\.\s*k\.ni\b/g, "shu kabilarni").replace(/\bsh\.\s*k\./g, "shu kabilar").replace(/\btush\.\s*k\./g, "tushum kelishigi").replace(/\bva\s+b\.(?!\w)/g, "va boshqalar").replace(ARAB_ABBR_RE, m => ARAB_ABBR[m] || m).replace(/(^|[^a-z'.؀-ۿ])([kn])\.(?![a-z'])/g, (_m, p, c) => p + (c === "k" ? "kim" : "nima"));
 }
 const FN_REF_ONLY = /^\s*[«‹]\s*[0-9٠-٩]+\s*[»›]\s*$/;
 const STRAY_PUNCT_ONLY = /^\s*[.,،؛:؟!]+\s*$/;
@@ -389,7 +389,7 @@ function formatArPara(raw, own, head) {
   };
   const wrapPrep = html => hText ? html.replace(/\(([^()]{1,60}?)\s+<bdi class="ar-inline" dir="rtl" lang="ar">(من|إلى|الى|عن|على|في|فى|ب|ل|مع|عند|بين|حتّى|حتى)\s*<\/bdi>\s*\)(\s*;)?/g, (_m, uz, prep) => '<span class="prep-hint"><bdi class="prep-ar" dir="rtl" lang="ar">' + hText + ' ' + formatPrepAr(prep, uz) + '</bdi></span>') : html;
   const isIdiom = /^[◆*]\s*/.test(raw.trim());
-  let clean = expandBushroAbbr(raw.trim().replace(/^[◆*]\s*/, "")).replace(/;\s*shuningdek\.?\s*$/i, "").replace(/;\s*$/, "").trim();
+  let clean = expandArabAbbr(raw.trim().replace(/^[◆*]\s*/, "")).replace(/;\s*shuningdek\.?\s*$/i, "").replace(/;\s*$/, "").trim();
   const wrapAr = html => html.replace(/([\u0600-\u06FF\u064B-\u065F\u0670]+(?:[\s\u0640]+[\u0600-\u06FF\u064B-\u065F\u0670]+)*)/g, '<bdi class="ar-inline" dir="rtl" lang="ar">$1</bdi>');
   const parts = clean.split(/\s*;\s*/).map(x => x.trim()).filter(Boolean);
   if (parts.length > 1) {
@@ -403,12 +403,12 @@ function formatArPara(raw, own, head) {
       else mainParts.push(parts[k]);
     }
     if (exParts.length) {
-      const headHtml = '<p class="para">' + (isIdiom ? '<span class="idiom-tag">Ibora</span>' : '') + styleBushroNum(linkifyXref(wrapPrep(wrapAr(esc(mainParts.join("; ")))), own || "")) + '</p>';
+      const headHtml = '<p class="para">' + (isIdiom ? '<span class="idiom-tag">Ibora</span>' : '') + styleArabNum(linkifyXref(wrapPrep(wrapAr(esc(mainParts.join("; ")))), own || "")) + '</p>';
       const exHtml = exParts.map(ex => '<p class="para ar-ex">' + wrapAr(esc(ex)) + '</p>').join("");
       return headHtml + exHtml;
     }
   }
-  return '<p class="para">' + (isIdiom ? '<span class="idiom-tag">Ibora</span>' : '') + styleBushroNum(linkifyXref(wrapPrep(wrapAr(esc(clean))), own || "")) + '</p>';
+  return '<p class="para">' + (isIdiom ? '<span class="idiom-tag">Ibora</span>' : '') + styleArabNum(linkifyXref(wrapPrep(wrapAr(esc(clean))), own || "")) + '</p>';
 }
 function cardBody(text, own, head, isUz) {
   if (isUz === false && head && /[\u0600-\u06FF]/.test(head) && text && text.includes("~")) {
@@ -430,7 +430,7 @@ function cardBody(text, own, head, isUz) {
       .replace(/~(?=[\u0621-\u064A])/g, hClean)
       .replace(/~/g, h);
   }
-  text = markBushroSenses((text || "").replace(BUSHRO_HOMOGRAPH_TAIL, "").replace(BUSHRO_FORM_TAIL, "").replace(BUSHRO_XREF, (_m, pre, ref) => pre + "qarang: " + ref.trim()));
+  text = markArabSenses((text || "").replace(ARAB_HOMOGRAPH_TAIL, "").replace(ARAB_FORM_TAIL, "").replace(ARAB_XREF, (_m, pre, ref) => pre + "qarang: " + ref.trim()));
   const paras = [];
   for (const p of text.split(/\n+/)) {
     if (!p.trim()) continue;
@@ -451,7 +451,7 @@ function cardBody(text, own, head, isUz) {
   let mainHtml = "", morphHtml = "";
   for (let i = 0; i < paras.length; i++) {
     const p = paras[i];
-    if (MORPH_HEAD.test(p)) { morphHtml += '<p class="para morph">' + (formatBushroMorph(p, head) || esc(p)) + '</p>'; continue; }
+    if (MORPH_HEAD.test(p)) { morphHtml += '<p class="para morph">' + (formatArabMorph(p, head) || esc(p)) + '</p>'; continue; }
     if (isUz) {
       if (isPureAr(p)) {
         let chipHtml = "";
@@ -473,16 +473,16 @@ function cardBody(text, own, head, isUz) {
           j++;
         }
         if (pairAr) {
-          mainHtml += '<div class="uz-pair"><p class="para uz-sub">' + esc(expandBushroAbbr(p)) + '</p>'
+          mainHtml += '<div class="uz-pair"><p class="para uz-sub">' + esc(expandArabAbbr(p)) + '</p>'
             + '<div class="ar-pair-group">' + dedupeUzArLines(pairAr) + '</div></div>';
           i = j - 1;
           continue;
         }
-        mainHtml += '<p class="para uz-sub">' + esc(expandBushroAbbr(p)) + '</p>';
+        mainHtml += '<p class="para uz-sub">' + esc(expandArabAbbr(p)) + '</p>';
         continue;
       }
     }
-    mainHtml += isUz === false ? formatArPara(p, own, head) : '<p class="para">' + styleBushroNum(linkifyXref(esc(expandBushroAbbr(p)), own || "")) + '</p>';
+    mainHtml += isUz === false ? formatArPara(p, own, head) : '<p class="para">' + styleArabNum(linkifyXref(esc(expandArabAbbr(p)), own || "")) + '</p>';
   }
   return mainHtml + morphHtml;
 }
@@ -491,7 +491,7 @@ function cardHTML(e, extraClass) {
   const izohLink = izohExact
     ? '<a class="cross-link" href="https://abuyahyo.github.io/izoh/#/word/' + encodeURIComponent(izohExact) + '" target="_blank" rel="noopener">Izohda ↗</a>'
     : "";
-  return '<article class="card' + (extraClass ? " " + extraClass : "") + '" data-idx="' + e._idx + '"><div class="card-head"><h2 class="root">' + esc(extraClass === "uz-card" ? expandBushroAbbr(e.root) : e.root) + '</h2>' + izohLink + '</div><div class="body">' + cardBody(e.text, e._n, e.root, extraClass === "uz-card") + '</div></article>';
+  return '<article class="card' + (extraClass ? " " + extraClass : "") + '" data-idx="' + e._idx + '"><div class="card-head"><h2 class="root">' + esc(extraClass === "uz-card" ? expandArabAbbr(e.root) : e.root) + '</h2>' + izohLink + '</div><div class="body">' + cardBody(e.text, e._n, e.root, extraClass === "uz-card") + '</div></article>';
 }
 function showLoading() {
   countEl.textContent = "";
@@ -507,8 +507,8 @@ function doSearch(q) {
   if (nq.length < 2) { resEl.innerHTML = '<div class="empty"><span class="sym">…</span><div class="msg">Kamida 2 ta harf kiriting</div></div>'; countEl.textContent = ""; return; }
   if (isUzbekQuery(nq)) {
     const uzNq = CYRILLIC_RE.test(nq) ? normalize(cyrToLat(nq)) : nq;
-    let res = searchBookTitle("bushro_uz", uzNq).slice(0, 60), expanded = false;
-    if (!res.length) { expanded = true; res = searchBookBody("bushro_uz", uzNq); }
+    let res = searchBookTitle("arab_uz", uzNq).slice(0, 60), expanded = false;
+    if (!res.length) { expanded = true; res = searchBookBody("arab_uz", uzNq); }
     if (!res.length) { resEl.innerHTML = '<div class="empty"><span class="sym">∅</span><div class="msg">«' + esc(q) + '» bo‘yicha natija topilmadi</div></div>'; countEl.textContent = ""; return; }
     countEl.textContent = expanded ? "Izohlar ichidan topildi" : "";
     resEl.innerHTML = '<div class="group-head">O‘zbekcha → arabcha <span class="count-pill">' + res.length + '</span></div>' + res.map(e => cardHTML(e, "uz-card")).join("");
@@ -517,10 +517,10 @@ function doSearch(q) {
   const nqCore = (nq.startsWith("ال") && nq.length >= 4) ? nq.slice(2) : nq;
   const titleQs = nq === nqCore ? [nq] : [nq, nqCore];
   const seen = new Set(); let res = [];
-  for (const tq of titleQs) for (const x of searchBookTitle("bushro", tq)) if (!seen.has(x._idx)) { seen.add(x._idx); res.push(x); }
+  for (const tq of titleQs) for (const x of searchBookTitle("arab", tq)) if (!seen.has(x._idx)) { seen.add(x._idx); res.push(x); }
   res = res.slice(0, 40);
   let expanded = false;
-  if (!res.length) { expanded = true; res = searchBookBody("bushro", nq); }
+  if (!res.length) { expanded = true; res = searchBookBody("arab", nq); }
   if (!res.length) { resEl.innerHTML = '<div class="empty"><span class="sym">∅</span><div class="msg">«' + esc(q) + '» bo‘yicha natija topilmadi</div></div>'; countEl.textContent = ""; return; }
   countEl.textContent = expanded ? "Izohlar ichidan topildi" : "";
   resEl.innerHTML = '<div class="group-head">Arabcha → o‘zbekcha <span class="count-pill">' + res.length + '</span></div>' + res.map(e => cardHTML(e, "aruz-card")).join("");
@@ -573,8 +573,8 @@ if (randomBtn) {
   randomBtn.addEventListener("click", () => {
     closeSettings();
     const pools = [];
-    if (DATA.bushro_uz && DATA.bushro_uz.length) pools.push(DATA.bushro_uz);
-    if (DATA.bushro && DATA.bushro.length) pools.push(DATA.bushro);
+    if (DATA.arab_uz && DATA.arab_uz.length) pools.push(DATA.arab_uz);
+    if (DATA.arab && DATA.arab.length) pools.push(DATA.arab);
     const list = pools.length ? pools[Math.floor(Math.random() * pools.length)] : null;
     if (list && list.length) {
       const pick = list[Math.floor(Math.random() * list.length)];

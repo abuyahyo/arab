@@ -1,9 +1,9 @@
 _refs/
 *.log
-# Bushro source artifacts (the raw third-party DB / intermediate files) stay
-# local; the converted data/bushro.json and data/bushro_uz.json are
+# Arab source artifacts (the raw third-party DB / intermediate files) stay
+# local; the converted data/arab.json and data/arab_uz.json are
 # published by owner's choice.
-data/bushro/
+data/arab/
 data/lisan/markers_progress.json
 debug_roots.py
 inspect_data.py

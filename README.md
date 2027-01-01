@@ -9,7 +9,7 @@ Live: https://abuyahyo.github.io/arab/
 - Arabcha → o‘zbekcha qidiruv (harakatlar, hamza/alif va ta-marbuta farqlarini e’tiborsiz qoldiradi, o‘zak/prefiks bo‘yicha ham topadi).
 - O‘zbekcha → arabcha qidiruv — lotin va kirill alifbosida yozish mumkin (kirill avtomatik lotinga o‘giriladi).
 - Qulay o‘qish — ma’no raqamlari ajratiladi, qisqartmalar to‘liq yoziladi, morfologik shakllar (masdar, ko‘plik, ikkilik, muannas, qarang) tartibli chiqadi.
-- Oflayn PWA — ilova va bushro.json / bushro_uz.json keshlanib, internetsiz ishlaydi.
+- Oflayn PWA — ilova va arab.json / arab_uz.json keshlanib, internetsiz ishlaydi.
 
 ## Lokal ishga tushirish
 
