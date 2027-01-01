@@ -185,6 +185,10 @@
           <button class="theme-toggle-sm" id="themeBtn" type="button" aria-label="Mavzuni almashtirish">☾</button>
         </div>
         <div class="settings-item">
+          <span class="settings-label" id="scriptLabel">Alifbo</span>
+          <button class="theme-toggle-sm" id="scriptToggleBtn" type="button" aria-label="Alifboni almashtirish">Ў</button>
+        </div>
+        <div class="settings-item">
           <span class="settings-label">Matn hajmi</span>
           <div class="size-btns">
             <button class="size-btn" id="decBtn" type="button" aria-label="Kichraytirish">A−</button>
@@ -618,6 +622,148 @@ if ("serviceWorker" in navigator) {
   window.addEventListener("appinstalled", dismiss);
   if (/iphone|ipad|ipod/i.test(navigator.userAgent)) { setTimeout(() => { if (bar.hidden) show("Ilovani o‘rnatish uchun «Ulashish» ⬆︎ tugmasini bosib, «Bosh ekranga qo‘shish»ni tanlang.", false); }, 1500); }
 })();
+
+// === Lotin / Kirill toggle (reused from izoh) ===
+const LAT_CYR_MAP = {
+  'ye': 'е', 'Ye': 'Е', 'YE': 'Е',
+  'shch':'щ', 'Shch':'Щ', 'yo':'ё', 'Yo':'Ё',
+  'yu':'ю', 'Yu':'Ю', 'ya':'я', 'Ya':'Я',
+  'ch':'ч', 'Ch':'Ч', 'sh':'ш', 'Sh':'Ш',
+  'yo\'':'йў', 'Yo\'':'Йў', 'YO\'':'ЙЎ',
+  'o\'':'ў', 'O\'':'Ў', 'g\'':'ғ', 'G\'':'Ғ',
+  'a':'а','A':'А','b':'б','B':'Б','d':'д','D':'Д',
+  'e':'е','E':'Е','f':'ф','F':'Ф','g':'г','G':'Г',
+  'h':'ҳ','H':'Ҳ','i':'и','I':'И','j':'ж','J':'Ж',
+  'k':'к','K':'К','l':'л','L':'Л','m':'м','M':'М',
+  'n':'н','N':'Н','o':'о','O':'О','p':'п','P':'П',
+  'q':'қ','Q':'Қ','r':'р','R':'Р','s':'с','S':'С',
+  't':'т','T':'Т','u':'у','U':'У','v':'в','V':'В',
+  'x':'х','X':'Х','y':'й','Y':'Й','z':'з','Z':'З',
+  '’':'ъ',"'":'ъ',
+};
+
+// Multi-char keys sorted by length desc for greedy matching
+const LAT_CYR_KEYS = Object.keys(LAT_CYR_MAP)
+  .filter(k => k.length > 1 || (k.length === 1 && k !== k.toLowerCase()))
+  .sort((a, b) => b.length - a.length);
+const LAT_CYR_SINGLE = Object.fromEntries(
+  Object.entries(LAT_CYR_MAP).filter(([k]) => k.length === 1 && k === k.toLowerCase())
+);
+
+function latToCyr(s) {
+  if (!s) return '';
+  const romans = [];
+  s = s.replace(/\b(XXI|XX|XIX|XVIII|XVII|XVI|XV|XIV|XIII|XII|XI|IX|VIII|VII|VI|IV|III|II)\b/g, m => {
+    romans.push(m);
+    return `\x00R${romans.length - 1}\x00`;
+  });
+  // Apostrophe variants: normalize to simple '
+  s = s.replace(/[ʻʼ‘’]/g, "'");
+  // Match multi-char sequences first (case-insensitive for some)
+  let out = '', i = 0;
+  while (i < s.length) {
+    let matched = false;
+    for (const key of LAT_CYR_KEYS) {
+      if (s.slice(i, i + key.length) === key) {
+        let ch = LAT_CYR_MAP[key];
+        if ((key === 'e' || key === 'E') && (i === 0 || /[\s(\[«"“„—–.,;:!?\-]/.test(s[i - 1]))) {
+          ch = key === 'E' ? 'Э' : 'э';
+        }
+        out += ch;
+        i += key.length;
+        matched = true;
+        break;
+      }
+    }
+    if (matched) continue;
+    const ch = s[i];
+    let mapped = LAT_CYR_MAP[ch] || ch;
+    if ((ch === 'e' || ch === 'E') && (i === 0 || !/[A-Za-z0-9]/.test(s[i - 1]))) {
+      mapped = ch === 'E' ? 'Э' : 'э';
+    }
+    out += mapped;
+    i++;
+  }
+  if (romans.length) {
+    out = out.replace(/\x00[РR](\d+)\x00/g, (_, idx) => romans[Number(idx)]);
+  }
+  return out;
+}
+
+let SCRIPT = 'lotin';
+try {
+  if (localStorage.getItem('arab_script') === 'kiril') SCRIPT = 'kiril';
+} catch (e) {}
+
+const ORIG_TEXT = new WeakMap();
+let applyingScript = false;
+
+function shouldSkipEl(el) {
+  if (el === null) return true;
+  if (el.closest('script, style, svg, input, textarea, #scriptToggleBtn, [lang="ar"], [dir="rtl"], .ar-inline, .ar-chip, .prep-hint, .morph')) return true;
+  const rootEl = el.closest('h2.root');
+  if (rootEl && rootEl.closest('.uz-card') === null) return true;
+  return false;
+}
+
+function applyScriptToNode(root) {
+  if (root === null) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    const el = node.parentElement;
+    if (shouldSkipEl(el)) continue;
+    const val = node.nodeValue || '';
+    if (val.trim() === '') continue;
+    if (ORIG_TEXT.has(node) === false) {
+      ORIG_TEXT.set(node, val);
+    }
+    const orig = ORIG_TEXT.get(node);
+    const target = SCRIPT === 'kiril' ? latToCyr(orig) : orig;
+    if (node.nodeValue !== target) node.nodeValue = target;
+  }
+}
+
+function applyScriptUI() {
+  applyingScript = true;
+  const isKiril = SCRIPT === 'kiril';
+  document.documentElement.setAttribute('data-script', SCRIPT);
+  const btn = document.getElementById('scriptToggleBtn');
+  if (btn) btn.textContent = isKiril ? "O‘" : "Ў";
+  const qInput = document.getElementById('q');
+  if (qInput) qInput.placeholder = isKiril ? "Сўз ёки ўзак киритинг…" : "So‘z yoki o‘zak kiriting…";
+  applyScriptToNode(document.querySelector('.brand-text'));
+  applyScriptToNode(document.getElementById('settingsPanel'));
+  applyScriptToNode(document.getElementById('homeHint'));
+  applyScriptToNode(document.getElementById('count'));
+  applyScriptToNode(document.getElementById('results'));
+  applyScriptToNode(document.getElementById('copyToast'));
+  applyingScript = false;
+}
+
+const scriptBtn = document.getElementById('scriptToggleBtn');
+if (scriptBtn) {
+  scriptBtn.addEventListener('click', () => {
+    SCRIPT = SCRIPT === 'kiril' ? 'lotin' : 'kiril';
+    try { localStorage.setItem('arab_script', SCRIPT); } catch (e) {}
+    applyScriptUI();
+  });
+}
+
+const _resEl = document.getElementById('results');
+const _cntEl = document.getElementById('count');
+const _scriptObs = new MutationObserver(() => {
+  if (applyingScript || SCRIPT !== 'kiril') return;
+  applyingScript = true;
+  applyScriptToNode(_cntEl);
+  applyScriptToNode(_resEl);
+  applyingScript = false;
+});
+if (_resEl) _scriptObs.observe(_resEl, { childList: true, subtree: true });
+if (_cntEl) _scriptObs.observe(_cntEl, { childList: true, subtree: true });
+
+applyScriptUI();
+
 </script>
 </body>
 </html>
